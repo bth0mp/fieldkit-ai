@@ -1,3 +1,8 @@
+export interface RealSqliteOptions {
+  /** SQL run on every database the app opens, before the app's own code sees it (a database left by an older version). */
+  initSql?: string[];
+}
+
 /**
  * installRealSqlite — back the @op-engineering/op-sqlite boundary with a REAL in-memory sqlite engine
  * (node:sqlite DatabaseSync), so ragDatabase / RAG / embeddings / search_knowledge_base run their actual
@@ -7,9 +12,9 @@
  * Call at the top of a test body; it jest.resetModules() + doMock('@op-engineering/op-sqlite'), then the
  * test require()s the rag modules so they open the real :memory: db. Each install = a fresh empty db.
  */
-export function installRealSqlite(): void {
+export function installRealSqlite(opts: RealSqliteOptions = {}): void {
   jest.resetModules();
-  doMockRealSqlite();
+  doMockRealSqlite(opts);
 }
 
 /**
@@ -17,7 +22,7 @@ export function installRealSqlite(): void {
  * already reset modules (e.g. installNativeBoundary for a mounted-screen RAG test). Call AFTER that installer,
  * before requiring the rag modules. installRealSqlite = resetModules + this.
  */
-export function doMockRealSqlite(): void {
+export function doMockRealSqlite(opts: RealSqliteOptions = {}): void {
   jest.doMock('@op-engineering/op-sqlite', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { DatabaseSync } = require('node:sqlite');
@@ -32,12 +37,12 @@ export function doMockRealSqlite(): void {
             ? new Uint8Array(p as ArrayBuffer) : p,
         );
         // Transaction / DDL control statements: no params, run via exec.
-        if (/^\s*(BEGIN|COMMIT|ROLLBACK|CREATE|PRAGMA|DROP)/i.test(sql) && bind.length === 0) {
+        if (/^\s*(BEGIN|COMMIT|ROLLBACK|CREATE|DROP)/i.test(sql) && bind.length === 0) {
           db.exec(sql);
           return { rows: [], insertId: undefined, rowsAffected: 0 };
         }
         const stmt = db.prepare(sql);
-        if (/^\s*SELECT/i.test(sql)) {
+        if (/^\s*(SELECT|PRAGMA\s+table_info)/i.test(sql)) {
           const rows = stmt.all(...bind);
           return { rows, insertId: undefined, rowsAffected: 0 };
         }
@@ -53,6 +58,12 @@ export function doMockRealSqlite(): void {
       delete: () => {},
     });
 
-    return { open: () => wrap(new DatabaseSync(':memory:')) };
+    return {
+      open: () => {
+        const db = new DatabaseSync(':memory:');
+        for (const sql of opts.initSql ?? []) db.exec(sql);
+        return wrap(db);
+      },
+    };
   });
 }

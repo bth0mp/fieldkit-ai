@@ -8,6 +8,9 @@ import logger from '../utils/logger';
 
 const { PDFExtractorModule } = NativeModules;
 
+/** The native module ends every page with a form feed, so callers can tell where a page stops. */
+const PAGE_SEPARATOR = '\u000C';
+
 class PDFExtractor {
   /**
    * Check if the native PDF extraction module is available
@@ -21,6 +24,23 @@ class PDFExtractor {
    * Returns up to maxChars characters of text content.
    */
   async extractText(filePath: string, maxChars: number = 50000): Promise<string> {
+    const raw = await this.extractRaw(filePath, maxChars);
+    return raw.replaceAll(PAGE_SEPARATOR, '\n\n');
+  }
+
+  /**
+   * Extract a PDF page by page: one string per page, in order, an empty string for a page with no text.
+   * maxChars limits the text across all pages, as it does for extractText.
+   */
+  async extractPages(filePath: string, maxChars: number = 50000): Promise<string[]> {
+    const pages = (await this.extractRaw(filePath, maxChars)).split(PAGE_SEPARATOR);
+    // The native side ends every page, the last one too, with the separator: the split leaves one empty tail.
+    if (pages[pages.length - 1] === '') pages.pop();
+    return pages;
+  }
+
+  /** The native text, each page ended by the form feed. */
+  private async extractRaw(filePath: string, maxChars: number): Promise<string> {
     if (!this.isAvailable()) {
       throw new Error('PDF extraction is not available on this platform');
     }

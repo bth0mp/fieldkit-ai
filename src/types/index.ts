@@ -168,6 +168,7 @@ export interface MediaAttachment {
   height?: number;
   fileName?: string;
   textContent?: string; // documents: extracted text
+  pages?: string[]; // PDFs read page by page: the text of each page, in order
   fileSize?: number; // documents: file size in bytes
   audioFormat?: 'wav' | 'mp3'; // audio attachments: format for model input
   audioDurationSeconds?: number; // audio attachments: recorded duration in seconds

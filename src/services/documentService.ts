@@ -115,6 +115,13 @@ class DocumentService {
     }
   }
 
+  /** A PDF read page by page: the pages and the text they make together. */
+  private async readPdfPages(resolvedPath: string, maxChars: number): Promise<{ text: string; pages: string[] }> {
+    const pages = await pdfExtractor.extractPages(resolvedPath, maxChars);
+    // Pages with no text at all (a scan) make no text, so callers can name that cause.
+    return { text: pages.every(p => p === '') ? '' : pages.join('\n\n'), pages };
+  }
+
   private async readContent(resolvedPath: string, isPdf: boolean, maxChars: number): Promise<string> {
     console.log(`[DocumentService] readContent called - path: ${resolvedPath}, isPdf: ${isPdf}, maxChars: ${maxChars}`);
     try {
@@ -154,7 +161,7 @@ class DocumentService {
   async processDocumentFromPath(
     filePath: string,
     fileName?: string,
-    opts: { maxChars?: number; bundled?: boolean } = {},
+    opts: { maxChars?: number; bundled?: boolean; pages?: boolean } = {},
   ): Promise<MediaAttachment | null> {
     try {
       console.log(`[DocumentService] Processing document - filePath: ${filePath}, fileName: ${fileName}`);
@@ -189,12 +196,14 @@ class DocumentService {
       }
 
       const maxChars = opts.maxChars ?? Math.floor((useAppStore.getState().settings.contextLength || APP_CONFIG.maxContextLength) * 4 * 0.5);
-      const textContent = await this.readContent(resolvedPath, isPdf, maxChars);
+      // `pages` asks for a PDF page by page (the knowledge base notes each chunk's page); other callers get the text.
+      const paged = isPdf && opts.pages ? await this.readPdfPages(resolvedPath, maxChars) : null;
+      const textContent = paged ? paged.text : await this.readContent(resolvedPath, isPdf, maxChars);
       const { id, uri } = opts.bundled
         ? { id: Date.now().toString(), uri: resolvedPath }
         : await this.savePersistentCopy(resolvedPath, filePath, name);
 
-      return { id, type: 'document', uri, fileName: name, textContent, fileSize: stat.size };
+      return { id, type: 'document', uri, fileName: name, textContent, fileSize: stat.size, ...(paged && { pages: paged.pages }) };
     } catch (error: any) {
       throw error;
     }

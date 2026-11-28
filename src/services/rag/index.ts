@@ -1,5 +1,5 @@
 import { ragDatabase } from './database';
-import { chunkDocument } from './chunking';
+import { chunkDocument, chunkPages } from './chunking';
 import { retrievalService } from './retrieval';
 import { embeddingService } from './embedding';
 import { documentService } from '../documentService';
@@ -47,14 +47,15 @@ class RagService {
     const RAG_MAX_CHARS = 500_000;
     // The largest bundled guide (the ship's medical guide) extracts to ~820k characters.
     const BUNDLED_MAX_CHARS = 2_000_000;
+    const isPdf = fileName.toLowerCase().endsWith('.pdf');
     const attachment = await documentService.processDocumentFromPath(filePath, fileName, {
       maxChars: bundled ? BUNDLED_MAX_CHARS : RAG_MAX_CHARS,
       bundled,
+      ...(isPdf && { pages: true }),
     });
     if (!attachment?.textContent) {
       // A PDF that extracts to zero text is a scanned / image-only PDF (no text layer);
       // there is no on-device OCR, so name that cause instead of a generic failure (B-KB).
-      const isPdf = fileName.toLowerCase().endsWith('.pdf');
       throw new Error(
         isPdf
           ? 'This looks like a scanned PDF with no text layer, so there was no text to extract (OCR is not available).'
@@ -63,7 +64,8 @@ class RagService {
     }
 
     onProgress?.({ stage: 'chunking', message: 'Splitting into chunks...' });
-    const chunks = chunkDocument(attachment.textContent);
+    // A PDF arrives page by page, so each chunk can say which page it came from.
+    const chunks = attachment.pages ? chunkPages(attachment.pages) : chunkDocument(attachment.textContent);
     if (chunks.length === 0) {
       throw new Error('Document produced no indexable content');
     }

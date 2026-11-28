@@ -143,7 +143,7 @@ describe('RAG Flow Integration', () => {
       // Simulate search results matching the chunks
       const searchResult = {
         chunks: chunks.map((c, i) => ({
-          doc_id: 1, name: 'ml-guide.txt', content: c.content, position: c.position, score: 1 - i * 0.1,
+          doc_id: 1, name: 'ml-guide.txt', content: c.content, position: c.position, page: null, score: 1 - i * 0.1,
         })),
         truncated: false,
       };
@@ -171,8 +171,8 @@ describe('RAG Flow Integration', () => {
         }
         if (typeof sql === 'string' && sql.includes('rag_chunks') && sql.includes('SELECT')) {
           return { rows: [
-            { doc_id: 1, name: 'big.txt', content: longContent, position: 0, score: 0 },
-            { doc_id: 2, name: 'small.txt', content: shortContent, position: 0, score: 0 },
+            { doc_id: 1, name: 'big.txt', content: longContent, position: 0, page: null, score: 0 },
+            { doc_id: 2, name: 'small.txt', content: shortContent, position: 0, page: null, score: 0 },
           ]};
         }
         return { rows: [], insertId: 0, rowsAffected: 0 };
@@ -198,8 +198,8 @@ describe('RAG Flow Integration', () => {
         }
         if (typeof sql === 'string' && sql.includes('rag_chunks') && sql.includes('SELECT')) {
           return { rows: [
-            { doc_id: 1, name: 'a.txt', content: 'short chunk one', position: 0, score: 0 },
-            { doc_id: 2, name: 'b.txt', content: 'short chunk two', position: 0, score: 0 },
+            { doc_id: 1, name: 'a.txt', content: 'short chunk one', position: 0, page: null, score: 0 },
+            { doc_id: 2, name: 'b.txt', content: 'short chunk two', position: 0, page: null, score: 0 },
           ]};
         }
         return { rows: [], insertId: 0, rowsAffected: 0 };
@@ -293,7 +293,7 @@ describe('RAG Flow Integration', () => {
         }
         if (typeof sql === 'string' && sql.includes('rag_chunks') && sql.includes('SELECT')) {
           return { rows: [
-            { doc_id: 1, name: 'guide.pdf', content: 'Solar panel installation guide', position: 0, score: 0 },
+            { doc_id: 1, name: 'guide.pdf', content: 'Solar panel installation guide', position: 0, page: null, score: 0 },
           ]};
         }
         return { rows: [], insertId: 0, rowsAffected: 0 };

@@ -103,10 +103,9 @@ class PDFExtractorModule: NSObject {
       for pageIndex in 0..<document.pageCount {
         if let page = document.page(at: pageIndex), let pageText = page.string {
           fullText += pageText
-          if pageIndex < document.pageCount - 1 {
-            fullText += "\n\n"
-          }
         }
+        // A form feed ends every page, empty ones too, so the JS side can count pages.
+        fullText += "\u{000C}"
 
         if fullText.count >= limit {
           fullText = String(fullText.prefix(limit))

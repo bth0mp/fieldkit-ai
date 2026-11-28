@@ -7,11 +7,15 @@ export interface ChunkOptions {
 export interface Chunk {
   content: string;
   position: number;
+  /** 1-based page of the source document; set only for text that came page by page (PDFs). */
+  page?: number;
 }
 
 const DEFAULT_CHUNK_SIZE = 500;
 const DEFAULT_OVERLAP = 100;
 const DEFAULT_MIN_CHUNK_LENGTH = 20;
+/** A page is a small unit, so a short line on it still counts; a bare page number does not. */
+const DEFAULT_PAGE_MIN_CHUNK_LENGTH = 10;
 
 function slidingWindowChunks(
   params: { text: string; chunkSize: number; overlap: number; minLength: number },
@@ -74,5 +78,19 @@ export function chunkDocument(text: string, options?: ChunkOptions): Chunk[] {
   }
 
   flushChunk({ chunk: currentChunk, minLength }, chunks, position);
+  return chunks;
+}
+
+/**
+ * Chunk a document that arrives page by page. Each page is chunked on its own, so no chunk mixes two pages'
+ * text, and a chunk carries its 1-based page. Positions keep counting up across pages.
+ */
+export function chunkPages(pages: string[], options?: ChunkOptions): Chunk[] {
+  const chunks: Chunk[] = [];
+  pages.forEach((text, i) => {
+    for (const chunk of chunkDocument(text, { minChunkLength: DEFAULT_PAGE_MIN_CHUNK_LENGTH, ...options })) {
+      chunks.push({ content: chunk.content, position: chunks.length, page: i + 1 });
+    }
+  });
   return chunks;
 }

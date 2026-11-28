@@ -152,7 +152,7 @@ describe('Guide library teaching (rendered)', () => {
     await h.send('How do I tie a bowline?', { text: 'Form a small loop, pass the end up through it, around the standing part and back down.' });
     await rtl.waitFor(() => { expect(h.view!.queryByText(/around the standing part and back down/)).not.toBeNull(); }, { timeout: 6000 });
     const sent = JSON.stringify(boundary.llama!.calls.completion.at(-1));
-    expect(sent).toContain('[Source: Test knots (Test publisher).pdf (part 1)]');
+    expect(sent).toContain('[Source: Test knots (Test publisher).pdf (page 1)]');
     expect(sent).toContain('pass the running end up through the loop');
   }, 40000);
 
@@ -178,7 +178,7 @@ describe('Guide library teaching (rendered)', () => {
     await h.send('How do I tie a bowline?', { text: 'Form a small loop, pass the end up through it, around the standing part and back down.' });
     await rtl.waitFor(() => { expect(h.view!.queryByText(/around the standing part and back down/)).not.toBeNull(); }, { timeout: 6000 });
     const sent = JSON.stringify(boundary.llama!.calls.completion.at(-1));
-    expect(sent).toContain('[Source: Test knots (Test publisher).pdf (part 1)]');
+    expect(sent).toContain('[Source: Test knots (Test publisher).pdf (page 1)]');
     h.view!.unmount();
 
     const again = await mountLibrary(h);

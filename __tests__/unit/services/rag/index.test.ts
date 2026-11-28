@@ -136,8 +136,8 @@ describe('RagService', () => {
       ]);
       mockDb.hasEmbeddingsForDocument.mockReturnValue(false);
       mockDb.getChunksByDocument.mockReturnValue([
-        { id: 10, content: 'chunk one', position: 0 },
-        { id: 11, content: 'chunk two', position: 1 },
+        { id: 10, content: 'chunk one', position: 0, page: null },
+        { id: 11, content: 'chunk two', position: 1, page: null },
       ]);
 
       const total = await ragService.backfillEmbeddings('proj1');

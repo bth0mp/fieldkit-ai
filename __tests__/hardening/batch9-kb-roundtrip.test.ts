@@ -56,6 +56,8 @@ function makeInMemoryDb() {
     if (/^COMMIT/i.test(s)) { inTx = false; return { rows: [], insertId: 0, rowsAffected: 0 }; }
     if (/^ROLLBACK/i.test(s)) { inTx = false; return { rows: [], insertId: 0, rowsAffected: 0 }; }
     if (/^CREATE TABLE/i.test(s)) return { rows: [], insertId: 0, rowsAffected: 0 };
+    // The page column check: this engine's rag_chunks rows always carry a page.
+    if (/^PRAGMA table_info\(rag_chunks\)/i.test(s)) return { rows: [{ name: 'page' }], insertId: 0, rowsAffected: 0 };
 
     // INSERT INTO rag_documents (project_id, name, path, size, created_at)
     if (/INSERT INTO rag_documents/i.test(s)) {
@@ -67,10 +69,10 @@ function makeInMemoryDb() {
       return { rows: [], insertId: id, rowsAffected: 1 };
     }
 
-    // INSERT INTO rag_chunks (content, doc_id, position)
+    // INSERT INTO rag_chunks (content, doc_id, position, page)
     if (/INSERT INTO rag_chunks/i.test(s)) {
       const id = ++autoInc.rag_chunks;
-      tables.rag_chunks.push({ id, content: params[0], doc_id: params[1], position: params[2] });
+      tables.rag_chunks.push({ id, content: params[0], doc_id: params[1], position: params[2], page: params[3] });
       return { rows: [], insertId: id, rowsAffected: 1 };
     }
 
@@ -95,7 +97,7 @@ function makeInMemoryDb() {
           if (doc.project_id !== projectId || doc.enabled !== 1) return null;
           return {
             chunk_rowid: e.chunk_rowid, doc_id: e.doc_id, name: doc.name,
-            content: chunk.content, position: chunk.position, embedding: e.embedding,
+            content: chunk.content, position: chunk.position, page: chunk.page, embedding: e.embedding,
           };
         })
         .filter(Boolean) as Row[];
@@ -139,7 +141,7 @@ function makeInMemoryDb() {
         .map(c => {
           const doc = tables.rag_documents.find(d => d.id === c.doc_id);
           if (!doc || doc.project_id !== projectId || doc.enabled !== 1) return null;
-          return { doc_id: c.doc_id, name: doc.name, content: c.content, position: c.position, score: 0 };
+          return { doc_id: c.doc_id, name: doc.name, content: c.content, position: c.position, page: c.page, score: 0 };
         })
         .filter(Boolean) as Row[];
       rows.sort((a, b) => (a.position as number) - (b.position as number));
@@ -312,8 +314,8 @@ describe('BATCH 9 — KB add → indexed → searchable round-trip (real sqlite 
     // Two docs already stored with their real embedding vectors (as a device returns
     // from getEmbeddingsByProject). "solar" doc is [1,0,0,.1]; "battery" is [0,1,0,.1].
     jest.spyOn(ragDatabase, 'getEmbeddingsByProject').mockReturnValue([
-      { chunk_rowid: 1, doc_id: 1, name: 'solar.txt', content: SOLAR_DOC, position: 0, embedding: mockDeterministicVector(SOLAR_DOC) },
-      { chunk_rowid: 2, doc_id: 2, name: 'battery.txt', content: BATTERY_DOC, position: 0, embedding: mockDeterministicVector(BATTERY_DOC) },
+      { chunk_rowid: 1, doc_id: 1, name: 'solar.txt', content: SOLAR_DOC, position: 0, page: null, embedding: mockDeterministicVector(SOLAR_DOC) },
+      { chunk_rowid: 2, doc_id: 2, name: 'battery.txt', content: BATTERY_DOC, position: 0, page: null, embedding: mockDeterministicVector(BATTERY_DOC) },
     ]);
 
     const result = await retrievalService.search(PROJECT, 'solar panel roof');
