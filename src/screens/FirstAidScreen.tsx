@@ -77,6 +77,8 @@ export const FirstAidScreen: React.FC = () => {
         <Button title={beat.running ? 'Stop' : 'Start'} variant={beat.running ? 'outline' : 'primary'} style={styles.start}
           testID="first-aid-beat-toggle" accessibilityLabel={beat.running ? 'Stop the CPR beat' : 'Start the CPR beat'}
           onPress={() => (beat.running ? cprBeat.stop() : cprBeat.start())} />
+        {/* Android pauses JS timers while the app is in the background, so the beat cannot keep going. */}
+        <Text style={styles.source}>The beat stops while you're in another app.</Text>
         <View style={styles.vibrateRow}>
           <Text style={styles.vibrateLabel}>Vibrate</Text>
           <Switch value={beat.vibrate} onValueChange={cprBeat.setVibrate} accessibilityLabel="Vibrate with each beat"

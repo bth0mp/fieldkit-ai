@@ -42,6 +42,7 @@ describe('First aid (rendered)', () => {
     for (const line of [
       'Push at 100 to 120 a minute. Alone: 30 pushes, then 2 breaths.',
       'Source: ATP 4-02.11 (March 2026), para 6-45',
+      "The beat stops while you're in another app.",
       'Mark each tourniquet site with the time it went on.',
       'Source: ATP 4-02.11, para 7-14',
       'A timing aid. It does not replace first aid training.',
