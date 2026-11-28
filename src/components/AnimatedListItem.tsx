@@ -1,5 +1,5 @@
 import React from 'react';
-import { type AccessibilityRole, type StyleProp, type ViewStyle } from 'react-native';
+import { type AccessibilityRole, type AccessibilityState, type StyleProp, type ViewStyle } from 'react-native';
 import { AnimatedEntry } from './AnimatedEntry';
 import { AnimatedPressable } from './AnimatedPressable';
 import { type HapticType } from '../utils/haptics';
@@ -28,6 +28,7 @@ export interface AnimatedListItemProps {
   /** Test ID */
   testID?: string;
   accessibilityRole?: AccessibilityRole;
+  accessibilityState?: AccessibilityState;
   children: React.ReactNode;
 }
 
@@ -48,6 +49,7 @@ export function AnimatedListItem({
   disabled,
   testID,
   accessibilityRole,
+  accessibilityState,
   children,
 }: AnimatedListItemProps) {
   return (
@@ -61,6 +63,7 @@ export function AnimatedListItem({
         disabled={disabled}
         testID={testID}
         accessibilityRole={accessibilityRole}
+        accessibilityState={accessibilityState}
       >
         {children}
       </AnimatedPressable>

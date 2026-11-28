@@ -17,6 +17,9 @@ import { CustomAlert, showAlert, hideAlert, AlertState, initialAlertState } from
 import { AnimatedEntry } from '../components/AnimatedEntry';
 import { AnimatedListItem } from '../components/AnimatedListItem';
 import { ChatsUnreadableNotice } from '../components/ChatsUnreadableNotice';
+import { ChatSelectionHeader } from '../components/ChatSelectionHeader';
+import { useChatSelection } from '../hooks/useChatSelection';
+import { useConfirmDeleteChats } from '../hooks/useConfirmDeleteChats';
 import { useFocusTrigger } from '../hooks/useFocusTrigger';
 import { useTheme, useThemedStyles } from '../theme';
 import type { ThemeColors, ThemeShadows } from '../theme';
@@ -47,6 +50,8 @@ export const ChatsListScreen: React.FC = () => {
   const [alertState, setAlertState] = useState<AlertState>(initialAlertState);
   const { goTo } = useSpotlightTour();
   const [typed, setTyped] = useState('');
+  const selection = useChatSelection();
+  const confirmDeleteChats = useConfirmDeleteChats(setAlertState);
 
   // Reactive: image model loaded → spotlight "New Chat" button (step 14)
   useEffect(() => {
@@ -65,6 +70,10 @@ export const ChatsListScreen: React.FC = () => {
   const hasModels = !!activeTextModelId || !!activeImageModelId;
 
   const handleChatPress = (conversation: Conversation) => {
+    if (selection.selecting) {
+      selection.toggle(conversation.id);
+      return;
+    }
     setActiveConversation(conversation.id);
     navigation.navigate('Chat', { conversationId: conversation.id });
   };
@@ -121,10 +130,11 @@ export const ChatsListScreen: React.FC = () => {
   const renderChat = ({ item, index }: { item: Conversation; index: number }) => {
     const project = item.projectId ? getProject(item.projectId) : null;
     const lastMessage = item.messages[item.messages.length - 1];
+    const picked = selection.selected.has(item.id);
 
     return (
       <Swipeable
-        renderRightActions={() => renderRightActions(item)}
+        renderRightActions={selection.selecting ? undefined : () => renderRightActions(item)}
         overshootRight={false}
         containerStyle={styles.swipeableContainer}
       >
@@ -133,6 +143,8 @@ export const ChatsListScreen: React.FC = () => {
           trigger={focusTrigger}
           style={styles.chatItem}
           onPress={() => handleChatPress(item)}
+          onLongPress={() => { if (!selection.selecting) selection.start(item.id); }}
+          accessibilityState={selection.selecting ? { selected: picked } : undefined}
           testID={`conversation-item-${index}`}
         >
           <View style={styles.chatContent}>
@@ -153,7 +165,9 @@ export const ChatsListScreen: React.FC = () => {
               </View>
             )}
           </View>
-          <Icon name="chevron-right" size={20} color={colors.textMuted} />
+          {selection.selecting
+            ? <Icon name={picked ? 'check-circle' : 'circle'} size={20} color={picked ? colors.primary : colors.textMuted} />
+            : <Icon name="chevron-right" size={20} color={colors.textMuted} />}
         </AnimatedListItem>
       </Swipeable>
     );
@@ -168,6 +182,14 @@ export const ChatsListScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      {selection.selecting ? (
+        <ChatSelectionHeader
+          count={selection.selected.size}
+          onClose={selection.clear}
+          onAll={() => selection.all(shownConversations.map(c => c.id))}
+          onDelete={() => confirmDeleteChats([...selection.selected], selection.clear)}
+        />
+      ) : (
       <View style={styles.header}>
         <Text style={styles.title}>Chats</Text>
         <AttachStep index={[2, 14]}>
@@ -181,6 +203,7 @@ export const ChatsListScreen: React.FC = () => {
           />
         </AttachStep>
       </View>
+      )}
 
       <ChatsUnreadableNotice />
 

@@ -63,3 +63,13 @@ export async function deleteChat(conversationId: string): Promise<void> {
   useChatStore.getState().deleteConversation(conversationId);
   await Promise.all([...deletions, ...files]);
 }
+
+/**
+ * Delete several chats. Each goes on its own, so one that fails never stops the rest; `failed` counts the
+ * chats whose deletion rejected. (A file or image that cannot be removed is logged inside `deleteChat` and does
+ * not count.)
+ */
+export async function deleteChats(ids: string[]): Promise<{ failed: number }> {
+  const results = await Promise.allSettled(ids.map((id) => deleteChat(id)));
+  return { failed: results.filter((r) => r.status === 'rejected').length };
+}
