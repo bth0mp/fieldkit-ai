@@ -1,4 +1,4 @@
-import { searchHome } from '../../../src/features/home/homeSearch';
+import { filterChats, searchHome } from '../../../src/features/home/homeSearch';
 import { QUICK_REFERENCE_CARDS } from '../../../src/features/quickReference/cards';
 import type { Conversation } from '../../../src/types';
 import type { GuideEntry } from '../../../src/features/guideLibrary/catalogue';
@@ -39,20 +39,21 @@ describe('searchHome', () => {
   });
 });
 
-describe('searchHome with message text', () => {
+describe('chat message text', () => {
   const withMessage = {
     id: 'c9', title: 'Trip notes', updatedAt: '2026-11-21T10:00:00Z',
     messages: [{ id: 'm1', role: 'user', content: 'How tight does a tourniquet go?', timestamp: 1 }],
   } as unknown as Conversation;
-  const src = { ...sources, conversations: [withMessage] };
 
-  it('ignores message text unless asked', () => {
-    expect(searchHome('tourniquet', src)).toEqual([]);
+  it('Home search ignores message text', () => {
+    expect(searchHome('tourniquet', { ...sources, conversations: [withMessage] })).toEqual([]);
   });
 
-  it('finds a chat by a word in its messages with includeMessages, still needing every word', () => {
-    expect(searchHome('tourniquet', src, { includeMessages: true })).toEqual([{ kind: 'chat', id: 'c9', title: 'Trip notes' }]);
-    expect(searchHome('trip tourniquet', src, { includeMessages: true })).toHaveLength(1);
-    expect(searchHome('trip zzz', src, { includeMessages: true })).toEqual([]);
+  it('filterChats finds a chat by a word in its messages, needs every word, and keeps all for blank text', () => {
+    const other = { ...withMessage, id: 'c8', title: 'Other', messages: [] } as unknown as Conversation;
+    expect(filterChats('tourniquet', [other, withMessage])).toEqual([withMessage]);
+    expect(filterChats('TRIP tourniquet', [withMessage])).toEqual([withMessage]);
+    expect(filterChats('trip zzz', [withMessage])).toEqual([]);
+    expect(filterChats('  ', [other, withMessage])).toEqual([other, withMessage]);
   });
 });
