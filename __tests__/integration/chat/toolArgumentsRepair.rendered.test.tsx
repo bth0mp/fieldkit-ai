@@ -94,6 +94,23 @@ describe('tool arguments in a chat (LiteRT model)', () => {
     expect(sent[2]).toBe(REPEAT_NOTE);
   });
 
+  it('tells the model to answer now on a second bad call, not to call again', async () => {
+    const h = await setupChatScreen({ engine: 'litert' });
+    h.enableToolViaUI('convert_units');
+    h.render();
+
+    await h.send('how far is a marathon in km', {
+      toolCalls: [litertCall('{bad'), litertCall('{still bad')],
+      content: 'A marathon is about 42.2 km.',
+    });
+
+    await h.rtl.waitFor(() => { expect(h.view!.queryByText(/A marathon is about 42\.2 km\./)).not.toBeNull(); }, { timeout: 8000 });
+    const sent = answers(h);
+    expect(sent[0]).toBe(REPAIR_NOTE);
+    expect(sent[1]).toMatch(/Do not call any more tools\. Answer now using the information you already have\./);
+    expect(sent[1]).not.toMatch(/again with valid JSON/);
+  });
+
   it('still answers the native call when the envelope is not valid JSON', async () => {
     const h = await setupChatScreen({ engine: 'litert' });
     h.enableToolViaUI('convert_units');

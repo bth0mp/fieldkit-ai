@@ -521,15 +521,16 @@ function buildLiteRTToolCallHandler(ctx: ToolLoopContext, conversationId: string
   const ledger = newToolCallLedger();
   return async (name: string, rawArgs: unknown): Promise<string> => {
     if (ctx.isAborted()) return 'Aborted';
-    // The same checks as the JS loop: bad arguments get one repair, a repeat is not run.
-    const parsed = parseToolArguments(rawArgs);
-    const review = reviewToolCall(ledger, parsed.ok ? { name, arguments: parsed.args } : { name, arguments: {}, argumentsProblem: parsed.problem });
-    if (review) return review.note;
-    const args = parsed.ok ? parsed.args : {};
+    // Every call counts toward the cap, a bad or repeated one too, so a model that keeps writing bad JSON ends.
     toolCallCount++;
     if (toolCallCount > MAX_LITERT_TOOL_CALLS) {
       return `Tool call limit reached (${MAX_LITERT_TOOL_CALLS} per response). Do not call any more tools. Answer now using the information you already have.`;
     }
+    // The same checks as the JS loop: bad arguments get one repair; a second bad call or a repeat gets the answer-now note.
+    const parsed = parseToolArguments(rawArgs);
+    const review = reviewToolCall(ledger, parsed.ok ? { name, arguments: parsed.args } : { name, arguments: {}, argumentsProblem: parsed.problem });
+    if (review) return review.note;
+    const args = parsed.ok ? parsed.args : {};
     ctx.callbacks?.onToolCallStart?.(name, args as Record<string, any>);
     const toolCall: ToolCall = { id: `native-tc-${Date.now()}`, name, arguments: args as Record<string, any> };
     if (ctx.projectId) (toolCall as any).context = { projectId: ctx.projectId };

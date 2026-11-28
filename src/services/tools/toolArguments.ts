@@ -76,6 +76,9 @@ export interface ToolCallLedger { repaired: Set<string>; ran: Set<string> }
 
 export const newToolCallLedger = (): ToolCallLedger => ({ repaired: new Set(), ran: new Set() });
 
+/** What the model is told when it must stop using tools: a second bad call, a repeat, or the call cap. */
+export const ANSWER_NOW_NOTE = 'Tool call limit reached. Do not call any more tools. Answer now using the information you already have.';
+
 /**
  * Decides whether a call runs. Null means it does: it is recorded as run. Otherwise the call does not run, `note`
  * is its result for the model, and `answerNow` says the model must now answer with no more tools (a second bad
@@ -90,7 +93,7 @@ export function reviewToolCall(ledger: ToolCallLedger, call: Pick<ToolCall, 'nam
     const note = missing.length > 0
       ? `Arguments for ${name} are missing required parameter${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}. Call ${name} again with ${missing.length > 1 ? 'them' : 'it'}.`
       : `Arguments for ${name} were not valid JSON. Call ${name} again with valid JSON arguments.`;
-    return { note, answerNow };
+    return { note: answerNow ? ANSWER_NOW_NOTE : note, answerNow };
   }
   const key = toolCallKey(name, call.arguments);
   if (ledger.ran.has(key)) return { note: `You already called ${name} with these arguments. Answer now with what you have.`, answerNow: true };
