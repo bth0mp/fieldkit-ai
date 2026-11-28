@@ -1,4 +1,8 @@
 import React from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../../navigation/types';
+import { openCitedDocument } from '../../features/guideLibrary/openCitedDocument';
 import { ChatMessage } from '../../components';
 import { prepareMessageForSpeech } from '../../utils/messageContent';
 import { Message } from '../../types';
@@ -38,6 +42,7 @@ const MessageRendererInner: React.FC<MessageRendererProps> = (props) => {
     onImagePress,
   } = props;
 
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const msg = item as Message;
   const animateEntry = animateLastN > 0 && index >= displayMessagesLength - animateLastN;
   const isStreamingThis = item.id === 'streaming';
@@ -64,6 +69,7 @@ const MessageRendererInner: React.FC<MessageRendererProps> = (props) => {
       showGenerationDetails={showGenerationDetails}
       animateEntry={animateEntry}
       metaExtra={ttsMeta}
+      onOpenSource={(docId) => { openCitedDocument(docId, (params) => navigation.navigate('DocumentPreview', params)); }}
     />
   );
 };

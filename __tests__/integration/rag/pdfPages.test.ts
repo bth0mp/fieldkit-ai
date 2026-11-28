@@ -46,10 +46,12 @@ describe('PDF chunks remember their page', () => {
 
     const found = await ragService.searchProject('p1', 'two');
     expect(found.chunks[0]).toMatchObject({ content: 'page two words', page: 2 });
-    expect(found.chunks.map((c: { page: number | null }) => c.page).sort()).toEqual([1, 2]);
+    // A question that touches both pages gets both back.
+    const both = await ragService.searchProject('p1', 'one two');
+    expect(both.chunks.map((c: { page: number | null }) => c.page).sort()).toEqual([1, 2]);
 
     const { retrievalService } = require('../../../src/services/rag/retrieval');
-    const prompt = retrievalService.formatForPrompt(found);
+    const prompt = retrievalService.formatForPrompt(both);
     expect(prompt).toContain('[Source: guide.pdf (page 2)]');
     expect(prompt).toContain('[Source: guide.pdf (page 1)]');
     expect(prompt).not.toContain('(part');
@@ -79,5 +81,17 @@ describe('PDF chunks remember their page', () => {
     await ragService.indexDocument({ projectId: 'p1', filePath: '/docs/guide.pdf', fileName: 'guide.pdf', fileSize: 30 });
     const after = await ragService.searchProject('p1', 'two');
     expect(after.chunks[0]).toMatchObject({ content: 'page two words', page: 2 });
+  });
+
+  it('the search_knowledge_base tool names the page of a PDF chunk', async () => {
+    const { ragService, writeFile } = await boot();
+    await writeFile('/docs/guide.pdf', 'page one words\fpage two words\f');
+    await ragService.indexDocument({ projectId: 'p1', filePath: '/docs/guide.pdf', fileName: 'guide.pdf', fileSize: 30 });
+
+    const { executeToolCall } = require('../../../src/services/tools/handlers');
+    const result = await executeToolCall({ id: 'tc1', name: 'search_knowledge_base', arguments: { query: 'two' }, context: { projectId: 'p1' } });
+
+    expect(result.content).toContain('guide.pdf (page 2):');
+    expect(result.content).not.toContain('(part');
   });
 });

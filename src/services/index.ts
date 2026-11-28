@@ -23,7 +23,7 @@ export { documentService } from './documentService';
 export { buildToolSystemPromptHint } from './tools';
 ;
 export { contextCompactionService } from './contextCompaction';
-export { ragService, retrievalService } from './rag';
+export { ragService } from './rag';
 ;
 // Providers
 ;

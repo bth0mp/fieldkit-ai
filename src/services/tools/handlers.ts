@@ -325,10 +325,11 @@ const KIWIX_SEARCH = { budgetChars: 3000, timeBudgetMs: 10000 };
 async function handleSearchKnowledgeBase(query: string, projectId?: string): Promise<string> {
   if (!projectId) return 'No project context. Knowledge base requires an active project.';
   const { ragService } = require('../rag'); // NOSONAR
+  const { chunkLabel } = require('../rag/retrieval'); // NOSONAR
   const { kiwixService } = require('../kiwix/kiwixService'); // NOSONAR
   const result = await ragService.searchProject(projectId, query);
   const guides = result.chunks
-    .map((c: RagSearchResult, i: number) => `[${i + 1}] ${c.name} (part ${c.position + 1}):\n${c.content}`)
+    .map((c: RagSearchResult, i: number) => `[${i + 1}] ${c.name} (${chunkLabel(c)}):\n${c.content}`)
     .join('\n\n---\n\n');
   const kiwix = formatKiwixResult(await kiwixService.search(projectId, query, KIWIX_SEARCH));
   if (!guides && !kiwix) return `No results found for "${query}" in the knowledge base.`;

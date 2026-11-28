@@ -92,15 +92,7 @@ jest.mock('../../../src/services/localDreamGenerator', () => ({
 }));
 jest.mock('../../../src/services/rag', () => ({
   ragService: {
-    searchProject: jest.fn(() => Promise.resolve({ chunks: [], truncated: false })),
-    getDocumentsByProject: jest.fn(() => Promise.resolve([])),
-  },
-  retrievalService: { formatForPrompt: jest.fn(() => '<knowledge_base>mock RAG context</knowledge_base>') },
-}));
-jest.mock('../../../src/services/rag/embedding', () => ({
-  embeddingService: {
-    isLoaded: jest.fn(() => false),
-    load: jest.fn(() => Promise.resolve()),
+    contextForTurn: jest.fn(() => Promise.resolve({ promptText: '', sources: [], noMatch: null })),
   },
 }));
 
@@ -139,10 +131,7 @@ const { liteRTService } = require('../../../src/services/litert');
 const mockLiteRTLoaded = liteRTService.isModelLoaded as jest.Mock;
 
 const { ragService } = require('../../../src/services/rag');
-const { retrievalService } = require('../../../src/services/rag');
-const mockSearchProject = ragService.searchProject as jest.Mock;
-const mockGetDocsByProject = ragService.getDocumentsByProject as jest.Mock;
-const mockFormatForPrompt = retrievalService.formatForPrompt as jest.Mock;
+const mockContextForTurn = ragService.contextForTurn as jest.Mock;
 
 
 const mockDeleteChat = jest.fn((_id: string) => Promise.resolve());
@@ -194,9 +183,7 @@ beforeEach(() => {
   mockGetGenerationState.mockReturnValue({ isGenerating: false });
   mockGetImageGenState.mockReturnValue({ isGenerating: false });
   mockEnqueueMessage.mockReturnValue(undefined);
-  mockSearchProject.mockResolvedValue({ chunks: [], truncated: false });
-  mockGetDocsByProject.mockResolvedValue([]);
-  mockFormatForPrompt.mockReturnValue('<knowledge_base>mock RAG context</knowledge_base>');
+  mockContextForTurn.mockResolvedValue({ promptText: '', sources: [], noMatch: null });
   mockChatStoreGetState.mockReturnValue({ conversations: [], updateCompactionState: jest.fn() });
   mockProjectStoreGetProject.mockReturnValue(null);
 });
@@ -1047,21 +1034,8 @@ describe('RAG context injection in startGenerationFn', () => {
     const deps = makeGenerationDeps();
     await startGenerationFn(deps, { setDebugInfo: jest.fn(), targetConversationId: 'conv-1', messageText: 'hello' });
 
-    expect(mockGetDocsByProject).not.toHaveBeenCalled();
-    expect(mockSearchProject).not.toHaveBeenCalled();
+    expect(mockContextForTurn).not.toHaveBeenCalled();
     expect(mockGenerateResponse).toHaveBeenCalled();
-  });
-
-  it('does not inject doc list when all docs are disabled', async () => {
-    const conv = { id: 'conv-1', projectId: 'proj-1', messages: [] };
-    mockChatStoreGetState.mockReturnValue({ conversations: [conv], updateCompactionState: jest.fn() });
-    mockProjectStoreGetProject.mockReturnValue({ id: 'proj-1', systemPrompt: 'Be helpful', name: 'Test' });
-    mockGetDocsByProject.mockResolvedValue([{ id: 1, name: 'doc.txt', enabled: 0 }]);
-    const deps = makeGenerationDeps();
-    await startGenerationFn(deps, { setDebugInfo: jest.fn(), targetConversationId: 'conv-1', messageText: 'hello' });
-
-    expect(mockSearchProject).not.toHaveBeenCalled();
-    expect(mockFormatForPrompt).not.toHaveBeenCalled();
   });
 
   // Deleted: mockist "continues generation even if RAG search throws" — asserted toHaveBeenCalled on the
@@ -1073,17 +1047,11 @@ describe('RAG context injection in regenerateResponseFn', () => {
     const userMsg = { id: 'm1', role: 'user' as const, content: 'explain docs', timestamp: 0 };
     const conv = { id: 'conv-1', projectId: 'proj-1', messages: [userMsg] };
     mockChatStoreGetState.mockReturnValue({ conversations: [conv], updateCompactionState: jest.fn() });
-    mockGetDocsByProject.mockResolvedValue([{ id: 1, name: 'doc.txt', enabled: 1 }]);
-    mockSearchProject.mockResolvedValue({
-      chunks: [{ doc_id: 1, name: 'doc.txt', content: 'relevant info', position: 0, score: 0.85 }],
-      truncated: false,
-    });
+    mockContextForTurn.mockResolvedValue({ promptText: '<knowledge_base>mock RAG context</knowledge_base>', sources: [], noMatch: null });
     const deps = makeGenerationDeps({ activeProject: { id: 'proj-1', systemPrompt: 'Be helpful' } });
     await regenerateResponseFn(deps, { setDebugInfo: jest.fn(), userMessage: userMsg });
 
-    expect(mockGetDocsByProject).toHaveBeenCalledWith('proj-1');
-    expect(mockSearchProject).toHaveBeenCalledWith('proj-1', 'explain docs');
-    expect(mockFormatForPrompt).toHaveBeenCalled();
+    expect(mockContextForTurn).toHaveBeenCalledWith('proj-1', 'explain docs');
   });
 
   it('skips RAG for non-project conversations', async () => {
@@ -1093,77 +1061,7 @@ describe('RAG context injection in regenerateResponseFn', () => {
     const deps = makeGenerationDeps();
     await regenerateResponseFn(deps, { setDebugInfo: jest.fn(), userMessage: userMsg });
 
-    expect(mockGetDocsByProject).not.toHaveBeenCalled();
-    expect(mockSearchProject).not.toHaveBeenCalled();
-  });
-});
-
-// ─────────────────────────────────────────────
-// Embedding warmup
-// ─────────────────────────────────────────────
-
-const { embeddingService } = require('../../../src/services/rag/embedding');
-const mockEmbeddingIsLoaded = embeddingService.isLoaded as jest.Mock;
-const mockEmbeddingLoad = embeddingService.load as jest.Mock;
-
-describe('embedding model warmup in injectRagContext', () => {
-  it('fires embeddingService.load() when project has enabled docs and model is not loaded', async () => {
-    const conv = { id: 'conv-1', projectId: 'proj-1', messages: [{ id: 'm1', role: 'user', content: 'hello', timestamp: 0 }] };
-    mockChatStoreGetState.mockReturnValue({ conversations: [conv], updateCompactionState: jest.fn() });
-    mockProjectStoreGetProject.mockReturnValue({ id: 'proj-1', systemPrompt: 'Be helpful', name: 'Test' });
-    mockGetDocsByProject.mockResolvedValue([{ id: 1, name: 'doc.txt', enabled: 1 }]);
-    mockSearchProject.mockResolvedValue({ chunks: [], truncated: false });
-    mockEmbeddingIsLoaded.mockReturnValue(false);
-
-    const deps = makeGenerationDeps();
-    await startGenerationFn(deps, { setDebugInfo: jest.fn(), targetConversationId: 'conv-1', messageText: 'hello' });
-
-    expect(mockEmbeddingLoad).toHaveBeenCalled();
-  });
-
-  it('does not call load() when embedding model is already loaded', async () => {
-    const conv = { id: 'conv-1', projectId: 'proj-1', messages: [{ id: 'm1', role: 'user', content: 'hello', timestamp: 0 }] };
-    mockChatStoreGetState.mockReturnValue({ conversations: [conv], updateCompactionState: jest.fn() });
-    mockProjectStoreGetProject.mockReturnValue({ id: 'proj-1', systemPrompt: 'Be helpful', name: 'Test' });
-    mockGetDocsByProject.mockResolvedValue([{ id: 1, name: 'doc.txt', enabled: 1 }]);
-    mockSearchProject.mockResolvedValue({ chunks: [], truncated: false });
-    mockEmbeddingIsLoaded.mockReturnValue(true);
-
-    const deps = makeGenerationDeps();
-    await startGenerationFn(deps, { setDebugInfo: jest.fn(), targetConversationId: 'conv-1', messageText: 'hello' });
-
-    expect(mockEmbeddingLoad).not.toHaveBeenCalled();
-  });
-
-  it('does not block generation if embedding load fails', async () => {
-    const conv = { id: 'conv-1', projectId: 'proj-1', messages: [{ id: 'm1', role: 'user', content: 'hello', timestamp: 0 }] };
-    mockChatStoreGetState.mockReturnValue({ conversations: [conv], updateCompactionState: jest.fn() });
-    mockProjectStoreGetProject.mockReturnValue({ id: 'proj-1', systemPrompt: 'Be helpful', name: 'Test' });
-    mockGetDocsByProject.mockResolvedValue([{ id: 1, name: 'doc.txt', enabled: 1 }]);
-    mockSearchProject.mockResolvedValue({ chunks: [], truncated: false });
-    mockEmbeddingIsLoaded.mockReturnValue(false);
-    mockEmbeddingLoad.mockRejectedValue(new Error('model not found'));
-
-    const deps = makeGenerationDeps();
-    // Should not throw — warmup failure is non-blocking
-    await startGenerationFn(deps, { setDebugInfo: jest.fn(), targetConversationId: 'conv-1', messageText: 'hello' });
-    // Flush pending microtasks from fire-and-forget warmup
-    await new Promise<void>(resolve => setImmediate(resolve));
-
-    expect(mockEmbeddingLoad).toHaveBeenCalled();
-  });
-
-  it('does not fire warmup when no enabled docs exist', async () => {
-    const conv = { id: 'conv-1', projectId: 'proj-1', messages: [{ id: 'm1', role: 'user', content: 'hello', timestamp: 0 }] };
-    mockChatStoreGetState.mockReturnValue({ conversations: [conv], updateCompactionState: jest.fn() });
-    mockProjectStoreGetProject.mockReturnValue({ id: 'proj-1', systemPrompt: 'Be helpful', name: 'Test' });
-    mockGetDocsByProject.mockResolvedValue([{ id: 1, name: 'doc.txt', enabled: 0 }]);
-    mockEmbeddingIsLoaded.mockReturnValue(false);
-
-    const deps = makeGenerationDeps();
-    await startGenerationFn(deps, { setDebugInfo: jest.fn(), targetConversationId: 'conv-1', messageText: 'hello' });
-
-    expect(mockEmbeddingLoad).not.toHaveBeenCalled();
+    expect(mockContextForTurn).not.toHaveBeenCalled();
   });
 });
 

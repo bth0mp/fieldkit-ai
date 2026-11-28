@@ -88,6 +88,8 @@ interface ChatState {
   updateMessageContent: (conversationId: string, messageId: string, content: string) => void;
   updateMessageThinking: (conversationId: string, messageId: string, isThinking: boolean) => void;
   updateMessageAudio: (conversationId: string, messageId: string, audio: { audioPath?: string; waveformData?: number[]; audioDurationSeconds?: number; isGeneratingAudio?: boolean; isAudioModeMessage?: boolean }) => void;
+  /** Record what the knowledge base gave a reply: the sources it drew on, or that nothing matched. */
+  updateMessageSources: (conversationId: string, messageId: string, found: Pick<Message, 'sources' | 'noSourceMatch'>) => void;
   deleteMessage: (conversationId: string, messageId: string) => void;
   deleteMessagesAfter: (conversationId: string, messageId: string) => void;
   startStreaming: (conversationId: string) => void;
@@ -239,6 +241,10 @@ export const useChatStore = create<ChatState>()(
 
       updateMessageAudio: (conversationId, messageId, audio) => {
         set((state) => ({ conversations: mapConversation(state.conversations, conversationId, (conv) => updateMessageInConv(conv, messageId, (msg) => ({ ...msg, ...audio }))) }));
+      },
+
+      updateMessageSources: (conversationId, messageId, found) => {
+        set((state) => ({ conversations: mapConversation(state.conversations, conversationId, (conv) => updateMessageInConv(conv, messageId, (msg) => ({ ...msg, ...found }))) }));
       },
 
       deleteMessage: (conversationId, messageId) => {

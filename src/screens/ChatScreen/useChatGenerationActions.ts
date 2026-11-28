@@ -6,7 +6,7 @@ import { APP_CONFIG } from '../../constants';
 import {
   llmService, intentClassifier, generationService, imageGenerationService,
   ImageGenerationState, buildToolSystemPromptHint,
-  contextCompactionService, ragService, retrievalService,
+  contextCompactionService, ragService,
 } from '../../services';
 import { offeredToolIdsForTurn } from '../../services/tools/toolOffering';
 import { isPrivateDataRemoteError } from '../../services/privateDataGuard';
@@ -17,7 +17,6 @@ import { abortPreload } from '../../services/modelPreloader';
 import { stopReply } from '../../services/stopReply';
 import { modelResidencyManager } from '../../services/modelResidency';
 import { reportModelFailure } from '../../services/modelFailureHandler';
-import { embeddingService } from '../../services/rag/embedding';
 import { kiwixService } from '../../services/kiwix/kiwixService';
 import { useChatStore, useProjectStore, useRemoteServerStore, useAppStore } from '../../stores';
 import { callHook, HOOKS } from '../../bootstrap/hookRegistry';
@@ -325,30 +324,29 @@ async function generateWithCompactionRetry(
   }
   return turnInterrupted;
 }
-async function injectRagContext(projectId: string | undefined, query: string, prompt: string): Promise<string> {
-  if (!projectId) return prompt;
+/** What the project's knowledge base gave one turn, for the reply to carry. */
+type TurnSources = Pick<Message, 'sources' | 'noSourceMatch'>;
+
+async function injectRagContext(projectId: string | undefined, query: string, prompt: string): Promise<{ prompt: string; found: TurnSources }> {
+  const none: TurnSources = {};
+  if (!projectId) return { prompt, found: none };
   try {
-    const docs = await ragService.getDocumentsByProject(projectId);
-    const enabledDocs = docs.filter((d: import('../../services/rag').RagDocument) => d.enabled);
     const kiwix = kiwixService.promptListing(projectId);
     const kiwixPrompt = kiwix ? `\n\n${kiwix}` : '';
-    if (enabledDocs.length === 0) return prompt + kiwixPrompt;
-    // Warm up embedding model in background (non-blocking)
-    if (!embeddingService.isLoaded()) {
-      embeddingService.load().catch(err => logger.error('[RAG] Embedding warmup failed', err));
-    }
-    const docList = enabledDocs.map((d: import('../../services/rag').RagDocument) => `- ${d.name}`).join('\n');
-    let kbPrompt = `\n\nYou have a knowledge base with these documents:\n${docList}`;
-    kbPrompt += '\nUse the search_knowledge_base tool to look up specific information from these documents.';
-    const r = await ragService.searchProject(projectId, query);
-    if (r.chunks.length > 0) {
-      kbPrompt += `\n\n${retrievalService.formatForPrompt(r)}`;
-    }
-    return prompt + kbPrompt + kiwixPrompt;
+    const { promptText, sources, noMatch } = await ragService.contextForTurn(projectId, query);
+    const found: TurnSources = { ...(sources.length > 0 && { sources }), ...(noMatch && { noSourceMatch: noMatch }) };
+    return { prompt: prompt + promptText + kiwixPrompt, found };
   } catch (err) {
     logger.error('[RAG] Context injection failed', err);
   }
-  return prompt;
+  return { prompt, found: none };
+}
+/** Put the turn's sources, or its nothing-matched note, on the reply the turn just saved (the last message). */
+function attachTurnSources(conversationId: string, found: TurnSources): void {
+  if (!found.sources && !found.noSourceMatch) return;
+  const messages = useChatStore.getState().conversations.find(c => c.id === conversationId)?.messages ?? [];
+  const reply = messages[messages.length - 1];
+  if (reply?.role === 'assistant' && !reply.toolCalls) useChatStore.getState().updateMessageSources(conversationId, reply.id, found);
 }
 /** Gemma 4 E2B/E4B need <|think|> prepended to activate thinking mode — both llama.cpp and LiteRT.
  *  The engine-specific decision lives in engines.wantsLeadingThinkToken (the seam), not here. */
@@ -404,7 +402,7 @@ async function runTextTurn(deps: GenerationDeps, call: StartGenerationCall): Pro
   }
   const conversation = useChatStore.getState().conversations.find(c => c.id === targetConversationId);
   const { enabledTools, hintToolIds, rawPrompt, localToolSupport } = resolveToolsAndPrompt(deps, conversation, messageText);
-  const basePrompt = await injectRagContext(conversation?.projectId, messageText, rawPrompt);
+  const { prompt: basePrompt, found } = await injectRagContext(conversation?.projectId, messageText, rawPrompt);
 
   const isRemote = !!useRemoteServerStore.getState().activeRemoteTextModelId;
   const activeTools = enabledTools;
@@ -425,6 +423,7 @@ async function runTextTurn(deps: GenerationDeps, call: StartGenerationCall): Pro
   await prepareContext(setDebugInfo, systemPrompt, messagesForContext);
   try {
     turnStopped = await generateWithCompactionRetry({ id: targetConversationId, prompt: systemPrompt, messages: messagesForContext }, activeTools, conversation?.projectId);
+    attachTurnSources(targetConversationId, found);
   } catch (error: any) {
     if (isPrivateDataRemoteError(error)) { showPrivateDataNotice(deps, conversation); generationSession.end('error'); return; }
     const msg = error?.message || error?.toString?.() || 'Failed to generate response';
@@ -666,7 +665,7 @@ async function regenerateTurn(deps: GenerationDeps, call: RegenerateCall): Promi
   const { enabledTools, hintToolIds, rawPrompt, localToolSupport } = resolveToolsAndPrompt(deps, conversation, messageText);
   const isRemote = !!useRemoteServerStore.getState().activeRemoteTextModelId;
   const activeTools = enabledTools;
-  const basePrompt = await injectRagContext(conversation?.projectId, messageText, rawPrompt);
+  const { prompt: basePrompt, found } = await injectRagContext(conversation?.projectId, messageText, rawPrompt);
   const useTextHint = !isRemote && !localToolSupport && hintToolIds.length > 0;
   const systemPrompt = applyGemma4ThinkToken(
     useTextHint
@@ -678,6 +677,7 @@ async function regenerateTurn(deps: GenerationDeps, call: RegenerateCall): Promi
   const { prefix, filtered } = applyCompactionPrefix(conversation, systemPrompt, messagesUpToUser);
   try {
     await generateWithCompactionRetry({ id: targetConversationId, prompt: systemPrompt, messages: [...prefix, ...filtered] }, activeTools, conversation?.projectId);
+    attachTurnSources(targetConversationId, found);
   } catch (error: any) {
     if (isPrivateDataRemoteError(error)) { showPrivateDataNotice(deps, conversation); generationSession.end('error'); return; }
     const msg = error?.message || 'Failed to generate response';

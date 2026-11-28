@@ -115,8 +115,10 @@ describe('Embedding Flow Integration', () => {
       const mlEmbed = deterministicEmbed('machine learning algorithms');
       const cookEmbed = deterministicEmbed('chocolate cake recipe baking');
 
-      const mlBuffer = new Float32Array(mlEmbed).buffer;
-      const cookBuffer = new Float32Array(cookEmbed).buffer;
+      // The blob as the database hands it back: an ArrayBuffer of this realm (a typed array's own .buffer is not one under Jest).
+      const toBlob = (vec: number[]) => { const blob = new ArrayBuffer(vec.length * 4); new Float32Array(blob).set(vec); return blob; };
+      const mlBuffer = toBlob(mlEmbed);
+      const cookBuffer = toBlob(cookEmbed);
 
       mockExecuteSync.mockImplementation((sql: string) => {
         if (typeof sql === 'string' && sql.includes('rag_embeddings') && sql.includes('SELECT')) {

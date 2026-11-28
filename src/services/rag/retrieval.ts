@@ -16,29 +16,47 @@ function stripAngleBracketTags(text: string): string {
 }
 
 /** Where a chunk sits in its file: the page when it is known, else its part number. */
-function chunkLabel(chunk: RagSearchResult): string {
+export function chunkLabel(chunk: RagSearchResult): string {
   return chunk.page == null ? `part ${chunk.position + 1}` : `page ${chunk.page}`;
 }
+
+/**
+ * A chunk scores at least this against the question (cosine, 0 to 1) to count as a match; passages below it are
+ * not injected and not cited.
+ */
+// ponytail: provisional until it is calibrated on real guide questions and unrelated ones.
+export const MIN_RELEVANCE = 0.3;
 
 interface SearchResult {
   chunks: RagSearchResult[];
   truncated: boolean;
+  /** True when a semantic search ran over embedded chunks and every passage scored below MIN_RELEVANCE. */
+  missed?: boolean;
+}
+
+interface Searched {
+  chunks: RagSearchResult[];
+  /** The chunks were ranked by meaning; false for the first-chunks fallback. */
+  semantic: boolean;
 }
 
 class RetrievalService {
   async search(projectId: string, query: string, topK: number = 5): Promise<SearchResult> {
-    const chunks = await this.searchSemantic(projectId, query, topK);
-    return { chunks, truncated: false };
+    const { chunks, semantic } = await this.searchSemantic(projectId, query, topK);
+    if (!semantic) return { chunks, truncated: false };
+    const relevant = chunks.filter(c => c.score >= MIN_RELEVANCE);
+    return { chunks: relevant, truncated: false, missed: relevant.length === 0 };
   }
 
-  private async searchSemantic(projectId: string, query: string, topK: number): Promise<RagSearchResult[]> {
-    if (!query.trim()) return [];
+  private async searchSemantic(projectId: string, query: string, topK: number): Promise<Searched> {
+    const fallback = (): Searched => ({ chunks: ragDatabase.getChunksByProject(projectId, topK), semantic: false });
+    if (!query.trim()) return { chunks: [], semantic: false };
 
     const stored = ragDatabase.getEmbeddingsByProject(projectId);
     if (stored.length === 0) {
       // Fallback: return first chunks if no embeddings exist yet
       logger.log('[Retrieval] No embeddings found, returning first chunks as fallback');
-      return ragDatabase.getChunksByProject(projectId, topK);
+      return fallback();
     }
 
     if (!embeddingService.isLoaded()) {
@@ -46,7 +64,7 @@ class RetrievalService {
         await embeddingService.load();
       } catch (err) {
         logger.error('[Retrieval] Failed to load embedding model, falling back', err);
-        return ragDatabase.getChunksByProject(projectId, topK);
+        return fallback();
       }
     }
 
@@ -55,7 +73,7 @@ class RetrievalService {
       queryVec = await embeddingService.embed(query);
     } catch (err) {
       logger.error('[Retrieval] Failed to embed query, falling back', err);
-      return ragDatabase.getChunksByProject(projectId, topK);
+      return fallback();
     }
 
     const scored = stored.map(entry => ({
@@ -68,7 +86,7 @@ class RetrievalService {
     }));
 
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, topK);
+    return { chunks: scored.slice(0, topK), semantic: true };
   }
 
   formatForPrompt(result: SearchResult): string {
@@ -106,7 +124,7 @@ class RetrievalService {
       fittingChunks.push(chunk);
     }
 
-    return { chunks: fittingChunks, truncated };
+    return { chunks: fittingChunks, truncated, missed: result.missed };
   }
 }
 

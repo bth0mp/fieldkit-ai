@@ -202,6 +202,14 @@ class RagDatabase {
   }
 
   /** Files a document under another project; its chunks and embeddings hang off the document id and come along. */
+  getDocument(docId: number): RagDocument | undefined {
+    const result = this.getDb().executeSync(
+      'SELECT id, project_id, name, path, size, created_at, enabled FROM rag_documents WHERE id = ?',
+      [docId]
+    );
+    return (result.rows?.[0] ?? undefined) as unknown as RagDocument | undefined;
+  }
+
   moveDocument(docId: number, projectId: string): void {
     const db = this.getDb();
     db.executeSync('UPDATE rag_documents SET project_id = ? WHERE id = ?', [projectId, docId]);
