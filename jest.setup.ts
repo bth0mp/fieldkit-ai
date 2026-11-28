@@ -290,6 +290,9 @@ jest.mock('react-native-device-info', () => ({
   isEmulator: jest.fn(() => Promise.resolve(false)),
   getDeviceId: jest.fn(() => 'test-device-id'),
   getHardware: jest.fn(() => Promise.resolve('unknown')),
+  // The power state the phone reports. A global, so a test's setting survives jest.resetModules; a test
+  // sets globalThis.__powerState.
+  usePowerState: jest.fn(() => (globalThis as { __powerState?: object }).__powerState ?? { batteryLevel: -1, batteryState: 'unknown', lowPowerMode: false }),
 }));
 
 // react-native-image-picker mock

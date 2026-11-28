@@ -2,6 +2,7 @@
 import { Dispatch, SetStateAction } from 'react';
 import { AlertState, showAlert, hideAlert } from '../../components';
 import { generationSession } from '../../services/generationSession';
+import { fieldModeService } from '../../services/fieldMode';
 import { APP_CONFIG } from '../../constants';
 import {
   llmService, intentClassifier, generationService, imageGenerationService,
@@ -271,6 +272,8 @@ export async function handleImageGenerationFn(
   call: ImageGenCall,
 ): Promise<void> {
   const { prompt, conversationId, skipUserMessage = false, attachments } = call;
+  // Field mode turns images off: say so before the message is added or any model is touched.
+  if (fieldModeService.isOn()) { deps.setAlertState(fieldModeService.imageOffAlert()); return; }
   if (!deps.activeImageModel) { deps.setAlertState(showAlert('Error', 'No image model loaded.')); return; }
   // Keep attachments (e.g. a voice note) so the user message renders as a voice note.
   if (!skipUserMessage) { deps.addMessage(conversationId, { role: 'user', content: prompt, attachments }); }

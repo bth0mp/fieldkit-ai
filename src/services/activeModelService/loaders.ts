@@ -7,6 +7,7 @@ import { Platform, ToastAndroid } from 'react-native';
 import { useAppStore } from '../../stores';
 import { DownloadedModel, LlamaDownloadedModel, ONNXImageModel, INFERENCE_BACKENDS } from '../../types';
 import { llmService } from '../llm';
+import { fieldModeContextCap } from '../fieldMode';
 import { liteRTService } from '../litert';
 import { unloadAllTextEngines } from '../engines';
 import { localDreamGeneratorService as onnxImageGeneratorService } from '../localDreamGenerator';
@@ -104,7 +105,7 @@ async function doLoadLiteRTModel(ctx: TextLoadContext): Promise<void> {
 
     const preferredBackend = ctx.store.settings.liteRTBackend;
 
-    const maxTokens = ctx.store.settings.liteRTMaxTokens ?? 4096;
+    const maxTokens = fieldModeContextCap(ctx.store.settings.liteRTMaxTokens ?? 4096);
     const contextScalar = Math.max(1, maxTokens / 4096);
     const baseTimeoutMs = 90_000;
     const timeoutMs = Math.min(Math.ceil(baseTimeoutMs * contextScalar), 180_000);

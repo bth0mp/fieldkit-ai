@@ -1,6 +1,7 @@
 /** ImageGenerationService - Handles image generation independently of UI lifecycle */
 import { localDreamGeneratorService as onnxImageGeneratorService } from './localDreamGenerator';
 import { activeModelService } from './activeModelService';
+import { fieldModeService } from './fieldMode';
 import { getActiveEngineService, generateStandalone, isRemoteTextModelActive } from './engines';
 import { isPrivateDataRemoteError } from './privateDataGuard';
 import { useAppStore, useChatStore } from '../stores';
@@ -406,6 +407,8 @@ class ImageGenerationService {
       logger.log('[ImageGenerationService] Already generating, ignoring request');
       return null;
     }
+    // Field mode: refuse before any model work. Callers that can show the reason do so first (fieldModeService.imageOffAlert).
+    if (fieldModeService.isOn()) return null;
     this._lastParams = params; // so a failure card's Retry can re-run this exact request
     const { settings, activeImageModelId, downloadedImageModels } = useAppStore.getState();
     const activeImageModel = downloadedImageModels.find(m => m.id === activeImageModelId);

@@ -2,6 +2,7 @@ import { initLlama, LlamaContext } from 'llama.rn';
 import RNFS from 'react-native-fs';
 import { Platform } from 'react-native';
 import { APP_CONFIG } from '../constants';
+import { fieldModeContextCap } from './fieldMode';
 import { Message, INFERENCE_BACKENDS } from '../types';
 import { MultimodalSupport, LLMPerformanceStats } from './llmTypes';
 import logger from '../utils/logger';
@@ -79,7 +80,8 @@ export function buildModelParams(
 ): ModelLoadParams {
   const nThreads = settings.nThreads || getOptimalThreadCount();
   const nBatch = settings.nBatch || getOptimalBatchSize();
-  const ctxLen = settings.contextLength || APP_CONFIG.maxContextLength;
+  // Field mode loads a local model with a shorter memory; the saved setting itself never changes.
+  const ctxLen = fieldModeContextCap(settings.contextLength || APP_CONFIG.maxContextLength);
   // inferenceBackend takes precedence; fall back to legacy enableGpu flag
   const backend = settings.inferenceBackend;
   // Use flash_attn_type string API (replaces deprecated flash_attn boolean).

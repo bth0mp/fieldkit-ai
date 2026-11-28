@@ -36,7 +36,7 @@ interface PillOption<T extends string> {
 
 /** A labelled segmented control: title + description + a row of pill buttons.
  *  The one place the pill markup lives, so every setting renders identically. */
-function SegmentedRow<T extends string>(props: {
+export function SegmentedRow<T extends string>(props: {
   label: string;
   description: string;
   options: PillOption<T>[];
@@ -64,6 +64,9 @@ function SegmentedRow<T extends string>(props: {
               style={[styles.button, active && styles.buttonActive]}
               disabled={isDisabled?.(o.id)}
               onPress={() => onSelect(o.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`${label} ${o.label}`}
+              accessibilityState={{ selected: active }}
             >
               <Text style={[styles.buttonText, active && styles.buttonTextActive]}>{o.label}</Text>
             </TouchableOpacity>
