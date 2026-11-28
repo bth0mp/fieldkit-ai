@@ -214,6 +214,14 @@ jest.mock('react-native-audio-api', () => ({
       onEnded: null,
       buffer: null,
     }),
+    // The CPR beat's click: one oscillator through one gain per beat. The oscillator's start calls are the clicks.
+    createOscillator: jest.fn().mockImplementation(() => ({
+      type: 'sine', frequency: { value: 440 }, connect: jest.fn(), start: jest.fn(), stop: jest.fn(),
+    })),
+    createGain: jest.fn().mockImplementation(() => ({
+      gain: { setValueAtTime: jest.fn(), exponentialRampToValueAtTime: jest.fn() }, connect: jest.fn(),
+    })),
+    currentTime: 0,
     destination: {},
     state: 'suspended',
     resume: jest.fn().mockResolvedValue(undefined),

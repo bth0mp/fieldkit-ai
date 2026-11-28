@@ -17,6 +17,7 @@ export { QuickReferenceScreen } from './QuickReferenceScreen';
 export { HomeSearchScreen } from './HomeSearchScreen';
 export { ChecklistsScreen } from './ChecklistsScreen';
 export { CalculatorsScreen } from './CalculatorsScreen';
+export { FirstAidScreen } from './FirstAidScreen';
 export { EditHomeScreen } from './EditHomeScreen';
 export { ProjectChatsScreen } from './ProjectChatsScreen';
 export { DocumentPreviewScreen } from './DocumentPreviewScreen';

@@ -1104,6 +1104,10 @@ export interface NativeBoundary {
   calendar?: CalendarFake;
   /** Granted content:// documents and the folder module — present only when installed with { documents: true }. */
   documents?: DocumentsFake;
+  /** FieldkitScreen native fake (always installed): setKeepScreenOn records what the app asked of the screen. */
+  screen: { setKeepScreenOn: jest.Mock };
+  /** How many clicks the app has played through react-native-audio-api (one oscillator started each). */
+  audioClicks(): number;
   /** RN Linking (its jest mock): openURL records the URL handed to the OS (e.g. a mailto: draft). */
   linking: { openURL: jest.Mock; canOpenURL: jest.Mock };
   /** RN Clipboard (its jest mock): setString records what was copied. */
@@ -1214,6 +1218,8 @@ export function installNativeBoundary(opts: InstallOpts = {}): NativeBoundary {
     RN.PermissionsAndroid.check = calendarFake.permissions.check;
   }
   if (documentsFake) RN.NativeModules.FieldkitDocumentTree = documentsFake.module;
+  const screenFake = { setKeepScreenOn: jest.fn() };
+  RN.NativeModules.FieldkitScreen = screenFake;
   RN.NativeModules.DeviceMemoryModule = {
     // Live read from memState so a context release (freeModelMemory) is reflected — the reclaim barrier
     // must be able to SEE the footprint drop, exactly as it does on device.
@@ -1269,5 +1275,15 @@ export function installNativeBoundary(opts: InstallOpts = {}): NativeBoundary {
     Object.defineProperty(RN.Platform, 'Version', { value: profile.platform === 'android' ? 34 : '17.0', configurable: true });
   };
 
-  return { litert, litertEvents: handle, diffusion, fs: fsFake, llama: llamaFake, download: downloadFake, whisper: whisperFake, speech: speechFake, calendar: calendarFake, documents: documentsFake, linking: RN.Linking, clipboard: RN.Clipboard, share: shareModule, setRam, emitMemoryWarning: () => appState.handle.emit('memoryWarning'), emitAppStateChange: (state) => appState.handle.emit('change', state) };
+  const audioClicks = () => {
+    type Made = { results: { value: { createOscillator: { mock: { results: { value: { start: jest.Mock } }[] } } } }[] };
+    const { AudioContext } = jest.requireMock('react-native-audio-api') as { AudioContext: { mock: Made } };
+    let clicks = 0;
+    for (const context of AudioContext.mock.results) {
+      for (const oscillator of context.value.createOscillator.mock.results) clicks += oscillator.value.start.mock.calls.length;
+    }
+    return clicks;
+  };
+
+  return { litert, litertEvents: handle, diffusion, fs: fsFake, llama: llamaFake, download: downloadFake, whisper: whisperFake, speech: speechFake, calendar: calendarFake, documents: documentsFake, screen: screenFake, audioClicks, linking: RN.Linking, clipboard: RN.Clipboard, share: shareModule, setRam, emitMemoryWarning: () => appState.handle.emit('memoryWarning'), emitAppStateChange: (state) => appState.handle.emit('change', state) };
 }
