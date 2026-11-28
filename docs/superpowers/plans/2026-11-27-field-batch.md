@@ -32,7 +32,7 @@
 - Never read or port upstream files that import its private scoped packages (those resolving to `../shared`). Port hunks or rewrite instead. Read upstream with `git show upstream/main:<path>` or `git show <sha>` only.
 - No new npm dependency. No GPL, AGPL or LGPL code. No new network contact.
 - Do not upgrade llama.rn or whisper.rn.
-- Windows worktree at `D:\Claude Code\Off Grid AI\.claude\worktrees\upstream-fixes`, branch `feat/field-batch`. Use Git Bash. Never run bare `git stash`, never switch branches, never push.
+- Windows worktree `.claude/worktrees/upstream-fixes` under the main checkout, branch `feat/field-batch`. Use Git Bash. Never run bare `git stash`, never switch branches, never push.
 - A heavy rendered suite that times out: rerun it alone with `npx jest --runInBand <file>` before treating the failure as real.
 
 ## Review Focus
