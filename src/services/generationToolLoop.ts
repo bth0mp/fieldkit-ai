@@ -11,6 +11,7 @@ import { normalizeToolResult, toolDeclinedResult, toolErrorResult, toolInvalidRe
 import { approvalRequired, handlesPrivateData, offeredToolIdsForTurn, toolCallOffered } from './tools/toolOffering';
 import { approvalSummaryFor } from './tools/approvalSummary';
 import { preApprovalProblem } from './tools/callValidation';
+import { parseToolArguments, missingRequired, toolCallKey } from './tools/toolArguments';
 import { actionApprovalService } from './actions/actionApprovalService';
 import { modelInputImageUris, modelInputAudioUris } from './modelMedia';
 import { providerRegistry } from './providers';
@@ -329,7 +330,23 @@ function turnEnded(ctx: ToolLoopContext): boolean {
   return ctx.isAborted() || !(ctx.isTurnLive?.() ?? true);
 }
 
-async function executeToolCalls(ctx: ToolLoopContext, toolCalls: ToolCall[], loopMessages: Message[]): Promise<void> {
+/** What the loop remembers about this turn's calls, so a bad call is sent back once and a repeat is not run. */
+interface ToolCallLedger { repaired: Set<string>; ran: Set<string> }
+
+const repairNote = (tc: ToolCall, missing: string | null): string => missing
+  ? `Arguments for ${tc.name} are missing required parameter: ${missing}. Call ${tc.name} again with it.`
+  : `Arguments for ${tc.name} were not valid JSON. Call ${tc.name} again with valid JSON arguments.`;
+const repeatNote = (tc: ToolCall): string => `You already called ${tc.name} with these arguments. Answer now with what you have.`;
+
+/** The model is told what was wrong, as the call's result; the call does not run. */
+function noteResult(tc: ToolCall, content: string, start: number): ToolResult {
+  return { toolCallId: tc.id, name: tc.name, content, status: 'ok', durationMs: Math.max(0, Date.now() - start) };
+}
+
+/** Runs the calls; true when the model must now answer without tools (a second bad call to one tool, or a repeat). */
+async function executeToolCalls(ctx: ToolLoopContext, round: { toolCalls: ToolCall[]; loopMessages: Message[]; ledger: ToolCallLedger }): Promise<boolean> {
+  const { toolCalls, loopMessages, ledger } = round;
+  let answerNow = false;
   const addToolResult = (tc: ToolCall, result: ToolResult) => {
     const toolResultMsg: Message = {
       id: `tool-result-${Date.now()}-${tc.id || tc.name}`, role: 'tool',
@@ -350,12 +367,29 @@ async function executeToolCalls(ctx: ToolLoopContext, toolCalls: ToolCall[], loo
         tc.arguments = { ...tc.arguments, query: fallbackQuery };
       }
     }
+    const start = Date.now();
+    const missing = tc.argumentsProblem ? null : missingRequired(tc.name, tc.arguments);
+    if (tc.argumentsProblem || missing) {
+      // One repair per tool per turn: the second bad call to the same tool ends tool use for the turn.
+      if (ledger.repaired.has(tc.name)) answerNow = true;
+      ledger.repaired.add(tc.name);
+      addToolResult(tc, noteResult(tc, repairNote(tc, missing), start));
+      continue;
+    }
+    const key = toolCallKey(tc.name, tc.arguments);
+    if (ledger.ran.has(key)) {
+      answerNow = true;
+      addToolResult(tc, noteResult(tc, repeatNote(tc), start));
+      continue;
+    }
+    ledger.ran.add(key);
     if (ctx.projectId) tc.context = { projectId: ctx.projectId };
     ctx.callbacks?.onToolCallStart?.(tc.name, tc.arguments);
     const result = await executeToolCallSafely(tc, ctx);
     ctx.callbacks?.onToolCallComplete?.(tc.name, result);
     addToolResult(tc, result);
   }
+  return answerNow;
 }
 const MAX_LLM_RETRIES = 4;
 const RETRY_BACKOFF_MS = 1000;
@@ -399,13 +433,14 @@ function remoteGenerateOnce(
       onReasoning: (content: string) => { streamed = true; onStream?.({ reasoningContent: content }); },
       onComplete: (result: CompletionResult) => {
         if (result.toolCalls && result.toolCalls.length > 0) {
-          toolCalls = result.toolCalls.map(tc => ({
-            id: tc.id || `call-${Date.now()}`,
-            name: tc.name,
-            arguments: typeof tc.arguments === 'string'
-              ? JSON.parse(tc.arguments) as Record<string, any>
-              : tc.arguments,
-          }));
+          // Arguments that are not JSON no longer throw out of the stream: the call is flagged and the loop sends it back.
+          toolCalls = result.toolCalls.map(tc => {
+            const parsed = parseToolArguments(tc.arguments);
+            const id = tc.id || `call-${Date.now()}`;
+            return parsed.ok
+              ? { id, name: tc.name, arguments: parsed.args }
+              : { id, name: tc.name, arguments: {}, argumentsProblem: parsed.problem };
+          });
         }
         resolve({ fullResponse: result.content, toolCalls });
       },
@@ -833,6 +868,7 @@ export async function runToolLoop(ctx: ToolLoopContext): Promise<ToolLoopOutcome
 
   const loopMessages = [...ctx.messages];
   let totalToolCalls = 0;
+  const ledger: ToolCallLedger = { repaired: new Set(), ran: new Set() };
   const state: ToolLoopState = { firstTokenFired: false, thinkingDoneFired: false, streamedContent: '', reasoningContent: '' };
   for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration++) {
     // Not only aborted: a stop during the post-tool pause can be followed by a queued turn that resets the
@@ -907,10 +943,17 @@ export async function runToolLoop(ctx: ToolLoopContext): Promise<ToolLoopOutcome
     loopMessages.push(assistantMsg);
     chatStore.addMessage(ctx.conversationId, assistantMsg);
 
-    await executeToolCalls(ctx, cappedToolCalls, loopMessages);
+    const answerNow = await executeToolCalls(ctx, { toolCalls: cappedToolCalls, loopMessages, ledger });
     // The turn may have ended while a call waited on its card (a stop, or a newer turn): end it here, before
     // another completion. The declined results stay: they pair with the stored tool-call message.
     if (turnEnded(ctx)) return { interrupted: true };
+
+    // A second bad call, or a repeat, ends tool use: the next model call is made with no tools.
+    if (answerNow) {
+      chatStore.setIsThinking(true);
+      await forceFinalTextResponse(ctx, state, loopMessages);
+      return { interrupted: false };
+    }
 
     chatStore.setIsThinking(true);
     // The pause exists to let an on-device llama context settle between the tool
