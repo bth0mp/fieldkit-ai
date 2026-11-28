@@ -521,6 +521,8 @@ describe('RemoteServersScreen', () => {
     });
 
     it('shows "No Servers Found" alert when scan finds nothing', async () => {
+      // The phone is on Wi-Fi (a LAN address), so an empty scan means no server answered.
+      require('react-native-device-info').getIpAddress = jest.fn(async () => '192.168.1.50'); // NOSONAR
       mockDiscoverLANServers.mockResolvedValue([]);
       const { getByText } = render(<RemoteServersScreen />);
       fireEvent.press(getByText('Scan Network'));
