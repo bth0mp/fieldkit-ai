@@ -6,7 +6,7 @@ import logger from '../utils/logger';
 
 /** What every delete-chat dialog says. */
 export function deleteChatMessage(title: string): string {
-  return `Delete "${title}"? This will also delete all images generated in this chat.`;
+  return `Delete "${title}"? This will also delete the images, voice notes and attachments in this chat.`;
 }
 
 const stripFileScheme = (path: string) => path.replace(/^file:\/\//, '');

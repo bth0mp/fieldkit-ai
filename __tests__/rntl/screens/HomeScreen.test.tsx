@@ -624,7 +624,7 @@ describe('HomeScreen', () => {
 
       await waitFor(() => {
         expect(queryByText('Delete Chat')).toBeTruthy();
-        expect(queryByText('Delete "Delete This Chat"? This will also delete all images generated in this chat.')).toBeTruthy();
+        expect(queryByText('Delete "Delete This Chat"? This will also delete the images, voice notes and attachments in this chat.')).toBeTruthy();
       });
 
       // Press Delete button in the alert
