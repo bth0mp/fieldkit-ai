@@ -1,5 +1,5 @@
 import { useAppStore, useRemoteServerStore } from '../stores';
-import { configuredContextTokens } from './contextWindow';
+import { localContextTokens, remoteContextTokens } from './contextWindow';
 import { llmService } from './llm';
 import { liteRTService } from './litert';
 import { providerRegistry } from './providers';
@@ -263,7 +263,7 @@ function activeLiteRTContextTokens(): number | undefined {
  * if it were a 4K model on the phone.
  */
 export function activeContextTokens(): number {
-  return activeLiteRTContextTokens() ?? configuredContextTokens();
+  return activeLiteRTContextTokens() ?? (isRemoteTextModelActive() ? remoteContextTokens() : localContextTokens());
 }
 
 /**

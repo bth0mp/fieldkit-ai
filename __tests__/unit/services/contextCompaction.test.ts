@@ -42,11 +42,12 @@ function mockTokenCounts(nonSystemTokens = 500) {
 }
 
 /** Shorthand for compact() with default conversationId and systemPrompt */
-function compactWith(messages: Message[], extra?: { previousSummary?: string }) {
+function compactWith(messages: Message[], extra?: { previousSummary?: string; contextLength?: number }) {
   return contextCompactionService.compact({
     conversationId: 'conv-1',
     systemPrompt: 'System',
     allMessages: messages,
+    contextLength: 2048,
     ...extra,
   });
 }
@@ -226,8 +227,7 @@ describe('compact', () => {
     expect(userMsg!.content.length).toBeLessThan(longContent.length);
   });
 
-  it('uses actual context length from settings', async () => {
-    mockedLlmService.getPerformanceSettings.mockReturnValue({ contextLength: 512 } as any);
+  it('uses the context length it is given', async () => {
     mockedLlmService.getTokenCount.mockImplementation((text: string) =>
       text.length < 20 ? Promise.resolve(5) : Promise.resolve(200),
     );
@@ -239,10 +239,38 @@ describe('compact', () => {
       createMessage({ role: 'user', content: 'c'.repeat(100) }),
     ];
 
-    const result = await compactWith(messages);
+    const result = await compactWith(messages, { contextLength: 512 });
 
     const contentMessages = result.filter(m => m.role !== 'system' && m.id !== 'compaction-summary');
     expect(contentMessages.length).toBe(1);
+  });
+
+  it('a context too small for any prompt truncates the last message to nothing, not keeps it whole', async () => {
+    const long = 'x'.repeat(4000);
+    const messages = [
+      createMessage({ role: 'system', content: 'System' }),
+      createMessage({ role: 'user', content: long }),
+    ];
+
+    const result = await compactWith(messages, { contextLength: 2 });
+
+    const kept = result.filter(m => m.role === 'user');
+    expect(kept.every(m => m.content.length === 0)).toBe(true);
+  });
+
+  it('a context too small for the summary input sends the summarizer no transcript', async () => {
+    mockTokenCounts(500);
+    const messages = [
+      createMessage({ role: 'system', content: 'System' }),
+      createMessage({ id: 'o1', role: 'user', content: 'old '.repeat(500) }),
+      createMessage({ id: 'o2', role: 'assistant', content: 'older '.repeat(500) }),
+      createMessage({ role: 'user', content: 'latest question' }),
+    ];
+
+    await compactWith(messages, { contextLength: 64 });
+
+    const sent = mockedLlmService.generateWithMaxTokens.mock.calls[0][0] as Message[];
+    expect(sent[1].content).toBe('');
   });
 
   it('falls back to char estimate when tokenizer fails', async () => {

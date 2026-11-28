@@ -14,7 +14,6 @@
  *   Native overhead 5%      (template, tools, and media)
  */
 import { llmService } from './llm';
-import { configuredContextTokens } from './contextWindow';
 import { CONTEXT_PROMPT_BUDGET_RATIO } from '../utils/contextBudget';
 import { useChatStore } from '../stores/chatStore';
 import { Message } from '../types';
@@ -87,14 +86,14 @@ class ContextCompactionService {
    * Falls back to trim-only if summarization fails.
    */
   async compact(
-    opts: { conversationId: string; systemPrompt: string; allMessages: Message[]; previousSummary?: string; contextLength?: number },
+    opts: { conversationId: string; systemPrompt: string; allMessages: Message[]; previousSummary?: string; contextLength: number },
   ): Promise<Message[]> {
     const { conversationId, systemPrompt, allMessages, previousSummary } = opts;
     this.setCompacting(true);
     try {
       await llmService.clearKVCache(true);
 
-      const ctxLength = opts.contextLength ?? configuredContextTokens();
+      const ctxLength = opts.contextLength;
       const summaryTokenBudget = Math.floor(ctxLength * SUMMARY_BUDGET_RATIO);
       const systemTokens = await this.countTokens(systemPrompt);
       const recentTokenBudget = Math.max(0, Math.floor(ctxLength * CONTEXT_PROMPT_BUDGET_RATIO) - summaryTokenBudget - systemTokens);
@@ -113,8 +112,8 @@ class ContextCompactionService {
           recentTokensUsed += tokens;
         } else if (recentMessages.length === 0) {
           // Last message is too large — truncate to fit
-          const charBudget = recentTokenBudget * CHARS_PER_TOKEN_ESTIMATE;
-          recentMessages.unshift({ ...msg, content: msg.content.slice(-charBudget) });
+          const charBudget = Math.max(0, recentTokenBudget * CHARS_PER_TOKEN_ESTIMATE);
+          recentMessages.unshift({ ...msg, content: msg.content.slice(msg.content.length - charBudget) });
           break;
         } else {
           break;
@@ -189,11 +188,11 @@ class ContextCompactionService {
     // Cap transcript to fit within context alongside the summarize instruction
     const instructionOverhead = SUMMARIZER_INSTRUCTION_OVERHEAD_TOKENS;
     const inputBudget = ctxLength - summaryTokenBudget - instructionOverhead;
-    const inputCharBudget = inputBudget * CHARS_PER_TOKEN_ESTIMATE;
+    const inputCharBudget = Math.max(0, inputBudget * CHARS_PER_TOKEN_ESTIMATE);
 
     let transcriptInput = preamble + transcript;
     if (transcriptInput.length > inputCharBudget) {
-      transcriptInput = transcriptInput.slice(-inputCharBudget);
+      transcriptInput = transcriptInput.slice(transcriptInput.length - inputCharBudget);
     }
 
     const summaryMessages: Message[] = [
