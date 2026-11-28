@@ -1,5 +1,8 @@
 import type { ThemeColors, ThemeShadows } from '../../theme';
 
+/** Line height of the live dictation bubble; the bubble shows at most three lines of it. */
+const PARTIAL_LINE_HEIGHT = 16;
+
 export const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
   container: {
     alignItems: 'center' as const,
@@ -177,9 +180,15 @@ export const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     backgroundColor: colors.surface,
     borderRadius: 12,
   },
+  partialResultClip: {
+    maxHeight: PARTIAL_LINE_HEIGHT * 3,
+    overflow: 'hidden' as const,
+    justifyContent: 'flex-end' as const,
+  },
   partialResultText: {
     color: colors.text,
     fontSize: 12,
+    lineHeight: PARTIAL_LINE_HEIGHT,
   },
   partialResultSettled: {
     color: colors.text,

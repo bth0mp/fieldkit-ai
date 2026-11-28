@@ -6,7 +6,8 @@ import { createStyles } from './styles';
 
 /**
  * The words whisper has heard so far, beside the mic while it records. Settled words are in the
- * primary text colour, the newest guess is lighter; the newest words stay in view as the text grows.
+ * primary text colour, the newest guess is lighter; the box is clipped to three lines and anchored at the bottom, so the newest words stay in view
+ * as the text grows (a head ellipsis does not work with several lines on Android).
  */
 export const LivePreview: React.FC<{
   /** Shown as a guess while the service has no live words yet. */
@@ -20,17 +21,13 @@ export const LivePreview: React.FC<{
 
   return (
     <View style={styles.partialResultContainer}>
-      <Text
-        testID="live-words"
-        accessibilityLiveRegion="polite"
-        style={styles.partialResultText}
-        numberOfLines={3}
-        ellipsizeMode="head"
-      >
+      <View testID="live-words-clip" style={styles.partialResultClip}>
+      <Text testID="live-words" accessibilityLiveRegion="polite" style={styles.partialResultText}>
         {words.settled ? <Text testID="live-settled" style={styles.partialResultSettled}>{words.settled}</Text> : null}
         {words.settled && words.guess ? ' ' : null}
         {words.guess ? <Text testID="live-guess" style={styles.partialResultGuess}>{words.guess}</Text> : null}
       </Text>
+      </View>
     </View>
   );
 };

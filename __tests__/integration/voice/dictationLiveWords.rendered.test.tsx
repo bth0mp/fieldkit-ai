@@ -26,6 +26,7 @@ describe('dictation live words (rendered)', () => {
     whisper.emitRealtime({ isCapturing: true, text: 'find the water' });
     whisper.emitRealtime({ isCapturing: true, text: 'find the water filter' });
 
+    // Newest words are in the rendered text however long it grows.
     const settled = await h.rtl.waitFor(() => h.view!.getByTestId('live-settled'));
     const guess = h.view!.getByTestId('live-guess');
     expect(settled.props.children).toBe('find the water');
@@ -34,8 +35,14 @@ describe('dictation live words (rendered)', () => {
     expect([COLORS_LIGHT.textSecondary, COLORS_DARK.textSecondary]).toContain(StyleSheet.flatten(guess.props.style).color);
 
     const bubble = h.view!.getByTestId('live-words');
-    expect(bubble.props.numberOfLines).toBe(3);
-    expect(bubble.props.ellipsizeMode).toBe('head');
+    expect(bubble.props.numberOfLines).toBeUndefined();
+    expect(bubble.props.ellipsizeMode).toBeUndefined();
+    const clip = h.view!.getByTestId('live-words-clip');
+    const clipStyle = StyleSheet.flatten(clip.props.style);
+    const textStyle = StyleSheet.flatten(bubble.props.style);
+    expect(clipStyle.overflow).toBe('hidden');
+    expect(clipStyle.justifyContent).toBe('flex-end');
+    expect(clipStyle.maxHeight).toBe(textStyle.lineHeight * 3);
   });
 
   it('clears the words when the recording ends', async () => {
