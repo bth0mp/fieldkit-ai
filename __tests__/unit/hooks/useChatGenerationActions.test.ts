@@ -76,6 +76,7 @@ jest.mock('../../../src/services/llm', () => ({
     isThinkingEnabled: jest.fn(() => false),
     stopGeneration: jest.fn(),
     getContextDebugInfo: jest.fn(),
+    getPerformanceSettings: jest.fn(() => ({ contextLength: 4096 })),
     clearKVCache: jest.fn(),
   },
 }));
