@@ -194,7 +194,7 @@ class RagService {
   /**
    * The knowledge-base part of a project chat turn: the document listing, the excerpts that matched the question
    * (or one line saying none did), and what to cite. A miss is reported only when a search by meaning really ran
-   * and every passage scored below MIN_RELEVANCE; no documents, no embeddings yet and a failed search say nothing.
+   * and every passage scored below MIN_RELEVANCE; only passages that were scored and cleared it are cited. No documents, no embeddings yet and a failed search say nothing.
    */
   async contextForTurn(projectId: string, query: string): Promise<TurnContext> {
     const docs = (await this.getDocumentsByProject(projectId)).filter(d => d.enabled);
@@ -208,7 +208,7 @@ class RagService {
     promptText += '\nUse the search_knowledge_base tool to look up specific information from these documents.';
     const result = await this.searchProject(projectId, query);
     if (result.chunks.length > 0) {
-      return { promptText: `${promptText}\n\n${retrievalService.formatForPrompt(result)}`, sources: groupSources(result.chunks), noMatch: null };
+      return { promptText: `${promptText}\n\n${retrievalService.formatForPrompt(result)}`, sources: result.semantic ? groupSources(result.chunks) : [], noMatch: null };
     }
     if (!result.missed) return { promptText, sources: [], noMatch: null };
     const noMatch = isLibraryProject(projectId) ? 'guides' : 'documents';

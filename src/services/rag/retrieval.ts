@@ -30,6 +30,8 @@ export const MIN_RELEVANCE = 0.3;
 interface SearchResult {
   chunks: RagSearchResult[];
   truncated: boolean;
+  /** True when the chunks were ranked and scored by meaning; false for the unscored first-chunks fallback. */
+  semantic?: boolean;
   /** True when a semantic search ran over embedded chunks and every passage scored below MIN_RELEVANCE. */
   missed?: boolean;
 }
@@ -43,9 +45,9 @@ interface Searched {
 class RetrievalService {
   async search(projectId: string, query: string, topK: number = 5): Promise<SearchResult> {
     const { chunks, semantic } = await this.searchSemantic(projectId, query, topK);
-    if (!semantic) return { chunks, truncated: false };
+    if (!semantic) return { chunks, truncated: false, semantic: false };
     const relevant = chunks.filter(c => c.score >= MIN_RELEVANCE);
-    return { chunks: relevant, truncated: false, missed: relevant.length === 0 };
+    return { chunks: relevant, truncated: false, semantic: true, missed: relevant.length === 0 };
   }
 
   private async searchSemantic(projectId: string, query: string, topK: number): Promise<Searched> {
@@ -124,7 +126,7 @@ class RetrievalService {
       fittingChunks.push(chunk);
     }
 
-    return { chunks: fittingChunks, truncated, missed: result.missed };
+    return { chunks: fittingChunks, truncated, semantic: result.semantic, missed: result.missed };
   }
 }
 
