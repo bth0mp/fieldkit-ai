@@ -322,6 +322,14 @@ async function handleReadUrl(rawUrl: string): Promise<string> {
 /** Article text shared across a project's Kiwix files, and how long the lookup may take, per search. */
 const KIWIX_SEARCH = { budgetChars: 3000, timeBudgetMs: 10000 };
 
+/** What a knowledge-base search says when it found nothing, or could not run. */
+const KB_NO_FIND = /^(No results found for|No project context|Tool "|The user declined)/;
+
+/** Whether this tool message is a knowledge-base search (guides or Kiwix files) that came back with something. */
+export function isKnowledgeBaseFind(toolName: string | undefined, content: string): boolean {
+  return toolName === 'search_knowledge_base' && content.trim() !== '' && !KB_NO_FIND.test(content);
+}
+
 async function handleSearchKnowledgeBase(query: string, projectId?: string): Promise<string> {
   if (!projectId) return 'No project context. Knowledge base requires an active project.';
   const { ragService } = require('../rag'); // NOSONAR

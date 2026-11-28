@@ -10,6 +10,7 @@ import {
   contextCompactionService, ragService,
 } from '../../services';
 import { offeredToolIdsForTurn } from '../../services/tools/toolOffering';
+import { isKnowledgeBaseFind } from '../../services/tools/handlers';
 import { isPrivateDataRemoteError } from '../../services/privateDataGuard';
 import { invalidateActiveConversation, activeLocalTextCapabilities, wantsLeadingThinkToken, localModelAcceptsImages, activeContextTokens } from '../../services/engines';
 import { needsVisionRepair } from '../../utils/visionRepair';
@@ -344,12 +345,27 @@ async function injectRagContext(projectId: string | undefined, query: string, pr
   }
   return { prompt, found: none };
 }
-/** Put the turn's sources, or its nothing-matched note, on the reply the turn just saved (the last message). */
-function attachTurnSources(conversationId: string, found: TurnSources): void {
+/** The id of the newest user message in the chat: the turn that is about to be answered. */
+function lastUserMessageId(conversation: Conversation | undefined): string | undefined {
+  return [...(conversation?.messages ?? [])].reverse().find(m => m.role === 'user')?.id;
+}
+/**
+ * Put the turn's sources, or its nothing-matched note, on the turn's own reply: the last assistant answer after
+ * `userMessageId` and before any later user message (a queued one may already be in the chat). The
+ * nothing-matched note is dropped when the model's own knowledge-base search in this turn found something.
+ */
+function attachTurnSources(conversationId: string, found: TurnSources, userMessageId: string | undefined): void {
   if (!found.sources && !found.noSourceMatch) return;
   const messages = useChatStore.getState().conversations.find(c => c.id === conversationId)?.messages ?? [];
-  const reply = messages[messages.length - 1];
-  if (reply?.role === 'assistant' && !reply.toolCalls) useChatStore.getState().updateMessageSources(conversationId, reply.id, found);
+  const after = messages.slice(userMessageId ? messages.findIndex(m => m.id === userMessageId) + 1 : 0);
+  const next = after.findIndex(m => m.role === 'user');
+  const turn = next < 0 ? after : after.slice(0, next);
+  const reply = [...turn].reverse().find(m => m.role === 'assistant' && !m.toolCalls);
+  if (!reply) return;
+  const toolFound = turn.some(m => m.role === 'tool' && isKnowledgeBaseFind(m.toolName, m.content));
+  const attach: TurnSources = toolFound ? { sources: found.sources } : found;
+  if (!attach.sources && !attach.noSourceMatch) return;
+  useChatStore.getState().updateMessageSources(conversationId, reply.id, attach);
 }
 /** Gemma 4 E2B/E4B need <|think|> prepended to activate thinking mode — both llama.cpp and LiteRT.
  *  The engine-specific decision lives in engines.wantsLeadingThinkToken (the seam), not here. */
@@ -405,6 +421,7 @@ async function runTextTurn(deps: GenerationDeps, call: StartGenerationCall): Pro
   }
   const conversation = useChatStore.getState().conversations.find(c => c.id === targetConversationId);
   const { enabledTools, hintToolIds, rawPrompt, localToolSupport } = resolveToolsAndPrompt(deps, conversation, messageText);
+  const turnUserId = lastUserMessageId(conversation);
   const { prompt: basePrompt, found } = await injectRagContext(conversation?.projectId, messageText, rawPrompt);
 
   const isRemote = !!useRemoteServerStore.getState().activeRemoteTextModelId;
@@ -426,7 +443,7 @@ async function runTextTurn(deps: GenerationDeps, call: StartGenerationCall): Pro
   await prepareContext(setDebugInfo, systemPrompt, messagesForContext);
   try {
     turnStopped = await generateWithCompactionRetry({ id: targetConversationId, prompt: systemPrompt, messages: messagesForContext }, activeTools, conversation?.projectId);
-    attachTurnSources(targetConversationId, found);
+    attachTurnSources(targetConversationId, found, turnUserId);
   } catch (error: any) {
     if (isPrivateDataRemoteError(error)) { showPrivateDataNotice(deps, conversation); generationSession.end('error'); return; }
     const msg = error?.message || error?.toString?.() || 'Failed to generate response';
@@ -683,7 +700,7 @@ async function regenerateTurn(deps: GenerationDeps, call: RegenerateCall): Promi
   const { prefix, filtered } = applyCompactionPrefix(conversation, systemPrompt, messagesUpToUser);
   try {
     await generateWithCompactionRetry({ id: targetConversationId, prompt: systemPrompt, messages: [...prefix, ...filtered] }, activeTools, conversation?.projectId);
-    attachTurnSources(targetConversationId, found);
+    attachTurnSources(targetConversationId, found, userMessage.id);
   } catch (error: any) {
     if (isPrivateDataRemoteError(error)) { showPrivateDataNotice(deps, conversation); generationSession.end('error'); return; }
     const msg = error?.message || 'Failed to generate response';

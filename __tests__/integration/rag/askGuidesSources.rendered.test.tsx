@@ -35,8 +35,10 @@ const keywordVector = (text: string) => [0.1, ...KEYWORDS.map(k => (text.toLower
 const openRoute = (params: Record<string, unknown>) => { require('../../harness/chatHarness').routeHolder.params = params; };
 const MISS_GUIDES = 'No passage in the knowledge base matched this question. If the answer depends on it, say you could not find it in the guides.';
 const MISS_DOCUMENTS = MISS_GUIDES.replace('guides.', 'documents.');
-// The fake embedding scores the France question 0.0995 against the guide: well under the bar a passage must clear.
-const UNRELATED_SCORE = 0.1;
+/** The cosine score the fake embedding gives a question against the best page of the guide. */
+const cosine = (a: number[], b: number[]) => a.reduce((sum, x, i) => sum + x * b[i], 0) / (Math.hypot(...a) * Math.hypot(...b));
+const bestPageScore = (question: string) => Math.max(...BODY.split('').map(page => cosine(keywordVector(question), keywordVector(page))));
+const llamaSearchCall = (query: string) => ({ id: 'c1', type: 'function', function: { name: 'search_knowledge_base', arguments: JSON.stringify({ query }) } }) as unknown as { name: string; arguments: Record<string, unknown> };
 const REPLY = { text: 'Here is what I know.' };
 
 type Opened = Awaited<ReturnType<typeof setupChatScreen>>;
@@ -88,6 +90,7 @@ describe('Ask the guides: replies name their sources (rendered)', () => {
     await h.send('How do I splint a broken arm?', REPLY);
     await h.rtl.waitFor(() => { expect(h.view!.queryByText(/Here is what I know/)).not.toBeNull(); }, { timeout: 6000 });
 
+    expect(bestPageScore('How do I splint a broken arm?')).toBeGreaterThanOrEqual(MIN_RELEVANCE);
     expect(promptOf(h)).toContain('(page 2)');
     expect(promptOf(h)).not.toContain('water boiling kills germs');
     await h.rtl.waitFor(() => { expect(h.view!.getByTestId('message-sources')).toBeTruthy(); });
@@ -114,11 +117,43 @@ describe('Ask the guides: replies name their sources (rendered)', () => {
     await h.send('what is the capital of France', REPLY);
     await h.rtl.waitFor(() => { expect(h.view!.queryByText('Nothing in your guides matched this question.')).not.toBeNull(); }, { timeout: 6000 });
 
-    expect(UNRELATED_SCORE).toBeLessThan(MIN_RELEVANCE);
+    // The question really scores under the floor with this fixture, so a floor set too low fails here.
+    expect(bestPageScore('what is the capital of France')).toBeLessThan(MIN_RELEVANCE);
     expect(promptOf(h)).toContain(MISS_GUIDES);
     expect(promptOf(h)).not.toContain('splint a broken arm');
     expect(promptOf(h)).not.toContain('<knowledge_base>');
     expect(h.view!.queryByTestId('message-sources')).toBeNull();
+  }, 60000);
+
+  it('does not say nothing matched when the model then found the answer with its own search', async () => {
+    const h = await boot();
+    await chatWithTaughtGuide(h);
+    await h.send('what is the capital of France', { text: '', toolCalls: [llamaSearchCall('splint a broken arm')] });
+    await h.rtl.waitFor(() => { expect(h.useChatStore.getState().getConversationMessages(h.conversationId!).some((m: { role: string }) => m.role === 'tool')).toBe(true); }, { timeout: 8000 });
+    h.boundary.llama!.scriptCompletion({ text: 'Splint it with a rolled magazine.' });
+    await h.rtl.waitFor(() => { expect(h.view!.queryByText(/Splint it with a rolled magazine/)).not.toBeNull(); }, { timeout: 8000 });
+    await h.settle();
+
+    expect(h.view!.queryByText('Nothing in your guides matched this question.')).toBeNull();
+    expect(h.view!.queryByTestId('message-no-source')).toBeNull();
+  }, 60000);
+
+  it('keeps the sources line on its own reply when the next message is already queued', async () => {
+    const h = await boot();
+    await chatWithTaughtGuide(h);
+    h.boundary.llama!.scriptCompletion({ text: 'Splint it with a rolled magazine.', pauseAfter: 'magazine.' });
+    await h.tapSend('How do I splint a broken arm?');
+    await h.rtl.waitFor(() => { expect(h.view!.queryByText(/Splint it with a rolled magazine/)).not.toBeNull(); }, { timeout: 8000 });
+    await h.tapSend('and then?');
+    await h.rtl.waitFor(() => { expect(h.view!.getByTestId('queue-indicator')).toBeTruthy(); }, { timeout: 4000 });
+    h.boundary.llama!.scriptCompletion({ text: 'Check the fingers for colour.' });
+    h.boundary.llama!.releaseStream();
+    await h.rtl.waitFor(() => { expect(h.view!.queryByText(/Check the fingers for colour/)).not.toBeNull(); }, { timeout: 10000 });
+    await h.settle();
+
+    const first = h.rtl.within(h.view!.getAllByTestId('assistant-message')[0]);
+    expect(first.getByText(/Splint it with a rolled magazine/)).toBeTruthy();
+    expect(first.getByTestId('message-sources')).toBeTruthy();
   }, 60000);
 
   it('says documents, not guides, in a project that is not a guide library', async () => {
