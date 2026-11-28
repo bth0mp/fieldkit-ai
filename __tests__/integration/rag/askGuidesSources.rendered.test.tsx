@@ -152,7 +152,9 @@ describe('Ask the guides: replies name their sources (rendered)', () => {
 
     expect(promptOf(h)).not.toContain('No passage in the knowledge base matched');
     expect(h.view!.queryByText(/matched this question/)).toBeNull();
-    // The unscored first chunks may reach the prompt, but nothing is cited as a source.
+    // The unscored first chunks are not sent, and nothing is cited as a source.
+    expect(promptOf(h)).not.toContain('splint a broken arm');
+    expect(promptOf(h)).not.toContain('<knowledge_base>');
     expect(h.view!.queryByTestId('message-sources')).toBeNull();
   }, 60000);
 });

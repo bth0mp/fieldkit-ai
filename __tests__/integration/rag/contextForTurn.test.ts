@@ -48,8 +48,10 @@ describe('contextForTurn', () => {
 
     const turn = await ragService.contextForTurn('p1', 'what is the capital of France');
     expect(turn).toMatchObject(NOTHING);
-    // The first chunks still go into the prompt, as before, but none is cited.
-    expect(turn.promptText).toContain('splint a broken arm');
+    // No unscored excerpt reaches the prompt; the listing and the tool hint do.
+    expect(turn.promptText).not.toContain('splint a broken arm');
+    expect(turn.promptText).toContain('- notes.txt');
+    expect(turn.promptText).toContain('search_knowledge_base');
     // The warm-up's failed load settles on its own and does not reject the turn.
     await new Promise<void>(resolve => setImmediate(resolve));
   });
@@ -60,6 +62,7 @@ describe('contextForTurn', () => {
 
     const turn = await ragService.contextForTurn('p1', 'what is the capital of France');
     expect(turn).toMatchObject(NOTHING);
-    expect(turn.promptText).toContain('splint a broken arm');
+    expect(turn.promptText).not.toContain('splint a broken arm');
+    expect(turn.promptText).toContain('- notes.txt');
   });
 });

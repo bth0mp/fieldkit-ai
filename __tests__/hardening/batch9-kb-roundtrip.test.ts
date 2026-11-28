@@ -85,6 +85,8 @@ function makeInMemoryDb() {
       return { rows: [], insertId: id, rowsAffected: 1 };
     }
 
+    // The BLOB comes back as an ArrayBuffer of this realm (a typed array's own .buffer is not one under Jest).
+    const blobOfThisRealm = (blob: unknown) => { const copy = new ArrayBuffer((blob as ArrayBuffer).byteLength); new Uint8Array(copy).set(new Uint8Array(blob as ArrayBuffer)); return copy; };
     // SELECT ... FROM rag_embeddings e JOIN rag_chunks c JOIN rag_documents d
     //   WHERE d.project_id = ? AND d.enabled = 1   (getEmbeddingsByProject)
     if (/FROM rag_embeddings e/i.test(s)) {
@@ -97,7 +99,7 @@ function makeInMemoryDb() {
           if (doc.project_id !== projectId || doc.enabled !== 1) return null;
           return {
             chunk_rowid: e.chunk_rowid, doc_id: e.doc_id, name: doc.name,
-            content: chunk.content, position: chunk.position, page: chunk.page, embedding: e.embedding,
+            content: chunk.content, position: chunk.position, page: chunk.page, embedding: blobOfThisRealm(e.embedding),
           };
         })
         .filter(Boolean) as Row[];
@@ -248,6 +250,7 @@ jest.mock('../../src/services/rag/embedding', () => ({
 
 import { ragService } from '../../src/services/rag';
 import { ragDatabase } from '../../src/services/rag/database';
+import { MIN_RELEVANCE } from '../../src/services/rag/retrieval';
 import { documentService } from '../../src/services/documentService';
 
 const mockDocService = documentService as jest.Mocked<typeof documentService>;
@@ -262,6 +265,9 @@ function resetDb() {
 const PROJECT = 'proj-kb-1';
 // Longer than DEFAULT_MIN_CHUNK_LENGTH (20) so it survives chunking; contains "solar".
 const SOLAR_DOC = 'A detailed guide to solar panel installation and roof mounting for remote cabins.';
+// Mentions both, so it scores above the floor but below the pure solar doc.
+const BATTERY_SOLAR_DOC = 'Battery storage for a solar array: size the charge controller and wiring for the system.';
+const WIND_DOC = 'Wind turbine tower height and blade pitch for exposed ridge sites.';
 const BATTERY_DOC = 'Battery storage sizing and charge controller wiring for a home energy system setup.';
 
 describe('BATCH 9 — KB add → indexed → searchable round-trip (real sqlite semantics)', () => {
@@ -315,16 +321,17 @@ describe('BATCH 9 — KB add → indexed → searchable round-trip (real sqlite 
     // from getEmbeddingsByProject). "solar" doc is [1,0,0,.1]; "battery" is [0,1,0,.1].
     jest.spyOn(ragDatabase, 'getEmbeddingsByProject').mockReturnValue([
       { chunk_rowid: 1, doc_id: 1, name: 'solar.txt', content: SOLAR_DOC, position: 0, page: null, embedding: mockDeterministicVector(SOLAR_DOC) },
-      { chunk_rowid: 2, doc_id: 2, name: 'battery.txt', content: BATTERY_DOC, position: 0, page: null, embedding: mockDeterministicVector(BATTERY_DOC) },
+      { chunk_rowid: 2, doc_id: 2, name: 'battery-solar.txt', content: BATTERY_SOLAR_DOC, position: 0, page: null, embedding: mockDeterministicVector(BATTERY_SOLAR_DOC) },
+      { chunk_rowid: 3, doc_id: 3, name: 'wind.txt', content: WIND_DOC, position: 0, page: null, embedding: mockDeterministicVector(WIND_DOC) },
     ]);
 
     const result = await retrievalService.search(PROJECT, 'solar panel roof');
 
-    expect(result.chunks.length).toBe(2);
+    // Two docs clear the relevance floor; the wind doc shares nothing with the question and is dropped.
+    expect(result.chunks.map((c: { name: string }) => c.name)).toEqual(['solar.txt', 'battery-solar.txt']);
     // The solar doc must rank first — real cosine over the real stored vectors.
-    expect(result.chunks[0].name).toBe('solar.txt');
     expect(result.chunks[0].score).toBeGreaterThan(result.chunks[1].score);
-    expect(result.chunks[0].score).toBeGreaterThan(0);
+    expect(result.chunks[1].score).toBeGreaterThan(MIN_RELEVANCE);
   });
 
   // Case 19/20: disabling a document excludes it from retrieval; re-enabling restores it.
