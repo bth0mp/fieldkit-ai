@@ -28,7 +28,9 @@ const FIRST_AID = {
   licence: 'Public domain', licenceNote: 'US government work (17 U.S.C. 105).', url: 'https://guides.example.gov/test-first-aid.pdf',
   bytes: Buffer.byteLength(BODY), sha256: sha256(BODY), pages: 2, hasText: true,
 };
-const GUIDE_NAME = 'Test first aid (Test publisher).pdf';
+const GUIDE_FILE = 'Test first aid (Test publisher).pdf';
+// The line shows the guide without its file extension.
+const GUIDE_NAME = GUIDE_FILE.replace(/\.pdf$/, '');
 const CATALOGUE = JSON.stringify({ version: 1, updated: '2026-11-17', categories: [{ id: 'medical', name: 'First aid' }], guides: [FIRST_AID] });
 const KEYWORDS = ['splint', 'boil'];
 const keywordVector = (text: string) => [0.1, ...KEYWORDS.map(k => (text.toLowerCase().includes(k) ? 1 : 0))];

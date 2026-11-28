@@ -12,6 +12,9 @@ interface MessageSourcesProps {
 
 type Source = NonNullable<Message['sources']>[number];
 
+/** A guide's file name without its .pdf, as Home's search shows it. */
+const shownName = (name: string) => name.replace(/\.pdf$/i, '');
+
 const pagesLabel = (pages: number[]) => (pages.length > 0 ? `, p. ${pages.join(', ')}` : '');
 
 /** The line under a reply that names where it came from, or says the knowledge base had nothing. */
@@ -29,10 +32,10 @@ export function MessageSources({ message, onOpenSource }: Readonly<MessageSource
             {i > 0 && ' · '}
             <Text
               accessibilityRole="link"
-              accessibilityLabel={`Open ${s.name}`}
+              accessibilityLabel={`Open ${shownName(s.name)}`}
               onPress={() => onOpenSource?.(s.docId)}
             >
-              {s.name}
+              {shownName(s.name)}
             </Text>
             {pagesLabel(s.pages)}
           </React.Fragment>
