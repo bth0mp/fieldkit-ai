@@ -52,6 +52,13 @@ describe('Field mode (rendered)', () => {
     expect((calls[calls.length - 1][0] as { n_ctx: number }).n_ctx).toBe(2048);
     expect(t.useAppStore.getState().settings.contextLength).toBe(4096);
     expect(require('../../../src/services/llm').llmService.getPerformanceSettings().contextLength).toBe(2048);
+
+    // An attached document is cut to the shorter memory too: 6000 characters fit a 4096 context, not 2048.
+    await (boundary.fs!.module.writeFile as (p: string, c: string) => Promise<void>)('/docs/long.txt', 'a'.repeat(6000));
+    const attached = await require('../../../src/services/documentService').documentService.processDocumentFromPath('/docs/long.txt');
+    expect(attached.textContent).toContain('[Content truncated due to length]');
+    expect(attached.textContent.startsWith('a'.repeat(4096))).toBe(true);
+    expect(attached.textContent.startsWith('a'.repeat(4097))).toBe(false);
   }, 30000);
 
   it('caps a LiteRT model at 2048 tokens while the saved 4096 stays saved', async () => {
