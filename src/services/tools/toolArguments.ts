@@ -77,7 +77,7 @@ export interface ToolCallLedger { repaired: Set<string>; ran: Set<string> }
 export const newToolCallLedger = (): ToolCallLedger => ({ repaired: new Set(), ran: new Set() });
 
 /** What the model is told when it must stop using tools: a second bad call, a repeat, or the call cap. */
-export const ANSWER_NOW_NOTE = 'Tool call limit reached. Do not call any more tools. Answer now using the information you already have.';
+const ANSWER_NOW_NOTE = 'Tool call limit reached. Do not call any more tools. Answer now using the information you already have.';
 
 /**
  * Decides whether a call runs. Null means it does: it is recorded as run. Otherwise the call does not run, `note`
