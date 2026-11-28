@@ -12,6 +12,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
 import Icon from 'react-native-vector-icons/Feather';
 import { Button } from '../components/Button';
+import { SearchField } from '../components/SearchField';
+import { filterChats } from '../features/home/homeSearch';
 import { CustomAlert, showAlert, hideAlert, AlertState, initialAlertState } from '../components/CustomAlert';
 import { useTheme, useThemedStyles } from '../theme';
 import type { ThemeColors, ThemeShadows } from '../theme';
@@ -165,6 +167,7 @@ export const ProjectChatsScreen: React.FC = () => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [alertState, setAlertState] = useState<AlertState>(initialAlertState);
+  const [typed, setTyped] = useState('');
 
   const { getProject } = useProjectStore();
   const { conversations, setActiveConversation, createConversation } = useChatStore();
@@ -177,6 +180,8 @@ export const ProjectChatsScreen: React.FC = () => {
   const projectChats = conversations
     .filter((c) => c.projectId === projectId)
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+
+  const shownChats = filterChats(typed, projectChats);
 
   const handleChatPress = (conversation: Conversation) => {
     setActiveConversation(conversation.id);
@@ -277,6 +282,10 @@ export const ProjectChatsScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
+      {projectChats.length > 0 && (
+        <SearchField value={typed} onChangeText={setTyped} placeholder="Search chats" testID="project-chats-search-input" />
+      )}
+
       {projectChats.length === 0 ? (
         <View style={styles.emptyState}>
           <View style={styles.emptyIcon}>
@@ -297,10 +306,14 @@ export const ProjectChatsScreen: React.FC = () => {
             />
           )}
         </View>
+      ) : shownChats.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyText} testID="project-chats-search-empty">No chats match</Text>
+        </View>
       ) : (
         <FlatList
           {...LIST_CLIPPING_PROPS}
-          data={projectChats}
+          data={shownChats}
           renderItem={renderChat}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}

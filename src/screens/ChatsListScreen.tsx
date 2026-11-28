@@ -11,6 +11,8 @@ import { AttachStep, useSpotlightTour } from 'react-native-spotlight-tour';
 import { IMAGE_NEW_CHAT_STEP_INDEX, IMAGE_DRAW_STEP_INDEX } from '../components/onboarding/spotlightConfig';
 import { setPendingSpotlight } from '../components/onboarding/spotlightState';
 import { Button } from '../components/Button';
+import { SearchField } from '../components/SearchField';
+import { filterChats } from '../features/home/homeSearch';
 import { CustomAlert, showAlert, hideAlert, AlertState, initialAlertState } from '../components/CustomAlert';
 import { AnimatedEntry } from '../components/AnimatedEntry';
 import { AnimatedListItem } from '../components/AnimatedListItem';
@@ -44,6 +46,7 @@ export const ChatsListScreen: React.FC = () => {
   const { modelId: activeTextModelId } = useActiveTextModel();
   const [alertState, setAlertState] = useState<AlertState>(initialAlertState);
   const { goTo } = useSpotlightTour();
+  const [typed, setTyped] = useState('');
 
   // Reactive: image model loaded → spotlight "New Chat" button (step 14)
   useEffect(() => {
@@ -161,6 +164,8 @@ export const ChatsListScreen: React.FC = () => {
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   );
 
+  const shownConversations = filterChats(typed, sortedConversations);
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
@@ -178,6 +183,10 @@ export const ChatsListScreen: React.FC = () => {
       </View>
 
       <ChatsUnreadableNotice />
+
+      {sortedConversations.length > 0 && (
+        <SearchField value={typed} onChangeText={setTyped} placeholder="Search chats" testID="chats-search-input" />
+      )}
 
       {sortedConversations.length === 0 ? (
         <View style={styles.emptyState}>
@@ -210,10 +219,14 @@ export const ChatsListScreen: React.FC = () => {
             <Text style={styles.emptyButtonText}>{hasModels ? 'New Chat' : 'Open Models'}</Text>
           </AnimatedListItem>
         </View>
+      ) : shownConversations.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyText} testID="chats-search-empty">No chats match</Text>
+        </View>
       ) : (
         <FlatList
           {...LIST_CLIPPING_PROPS}
-          data={sortedConversations}
+          data={shownConversations}
           renderItem={renderChat}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}

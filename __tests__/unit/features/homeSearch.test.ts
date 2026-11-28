@@ -38,3 +38,21 @@ describe('searchHome', () => {
     expect(searchHome('kit', { ...sources, conversations: many })).toHaveLength(50);
   });
 });
+
+describe('searchHome with message text', () => {
+  const withMessage = {
+    id: 'c9', title: 'Trip notes', updatedAt: '2026-11-21T10:00:00Z',
+    messages: [{ id: 'm1', role: 'user', content: 'How tight does a tourniquet go?', timestamp: 1 }],
+  } as unknown as Conversation;
+  const src = { ...sources, conversations: [withMessage] };
+
+  it('ignores message text unless asked', () => {
+    expect(searchHome('tourniquet', src)).toEqual([]);
+  });
+
+  it('finds a chat by a word in its messages with includeMessages, still needing every word', () => {
+    expect(searchHome('tourniquet', src, { includeMessages: true })).toEqual([{ kind: 'chat', id: 'c9', title: 'Trip notes' }]);
+    expect(searchHome('trip tourniquet', src, { includeMessages: true })).toHaveLength(1);
+    expect(searchHome('trip zzz', src, { includeMessages: true })).toEqual([]);
+  });
+});
