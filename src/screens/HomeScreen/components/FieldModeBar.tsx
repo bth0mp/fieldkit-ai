@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
-import { usePowerState } from 'react-native-device-info';
+import { usePowerState, useBatteryLevel } from 'react-native-device-info';
 import { useTheme, useThemedStyles } from '../../../theme';
 import type { ThemeColors } from '../../../theme';
 import { TYPOGRAPHY, SPACING } from '../../../constants';
@@ -17,7 +17,11 @@ type Props = { onOpenSettings: () => void };
 export const FieldModeBar: React.FC<Props> = ({ onOpenSettings }) => {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const power = usePowerState();
+  const state = usePowerState();
+  // usePowerState updates only when charging or the battery saver changes, so the level hook gives the fresher level.
+  const level = useBatteryLevel();
+  const batteryLevel = typeof level === 'number' && level >= 0 ? level : state.batteryLevel;
+  const power = useMemo(() => ({ ...state, batteryLevel }), [state, batteryLevel]);
   const on = useAppStore((s) => s.settings.fieldMode === true);
   const dismissed = useFieldModeDismissed();
 
@@ -43,7 +47,7 @@ export const FieldModeBar: React.FC<Props> = ({ onOpenSettings }) => {
     <View testID="field-mode-banner" style={styles.banner}>
       <Text style={styles.bannerText}>{message}</Text>
       <View style={styles.actions}>
-        <TouchableOpacity onPress={() => fieldModeService.dismissSuggestion()} style={styles.action} accessibilityRole="button" accessibilityLabel="Not now">
+        <TouchableOpacity onPress={() => fieldModeService.dismissSuggestion(power)} style={styles.action} accessibilityRole="button" accessibilityLabel="Not now">
           <Text style={styles.actionText}>Not now</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => fieldModeService.set(true)} style={styles.action} accessibilityRole="button" accessibilityLabel="Turn on">

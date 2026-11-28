@@ -283,6 +283,23 @@ jest.mock('react-native-fs', () => ({
   hash: jest.fn(() => Promise.resolve('mockhash')),
 }));
 
+// The phone's battery, as react-native-device-info reports it. One fake battery that a test changes with
+// globalThis.__setBattery(change). A global, so a test's setting survives jest.resetModules. Like the device, the
+// power-state hook updates only when the charging state or the battery saver changes (its event also carries the
+// level at that moment), and the level hook updates only when the level changes.
+type FakeBattery = { batteryLevel: number; batteryState: string; lowPowerMode: boolean };
+const mockFakeBattery = {
+  power: { batteryLevel: -1, batteryState: 'unknown', lowPowerMode: false } as FakeBattery,
+  listeners: new Set<(kind: 'power' | 'level') => void>(),
+};
+(globalThis as Record<string, unknown>).__setBattery = (change: Partial<FakeBattery>) => {
+  const before = mockFakeBattery.power;
+  mockFakeBattery.power = { ...before, ...change };
+  const stateChanged = before.batteryState !== mockFakeBattery.power.batteryState || before.lowPowerMode !== mockFakeBattery.power.lowPowerMode;
+  if (stateChanged) mockFakeBattery.listeners.forEach(fn => fn('power'));
+  if (before.batteryLevel !== mockFakeBattery.power.batteryLevel) mockFakeBattery.listeners.forEach(fn => fn('level'));
+};
+
 // react-native-device-info mock
 jest.mock('react-native-device-info', () => ({
   getTotalMemory: jest.fn(() => Promise.resolve(8 * 1024 * 1024 * 1024)), // 8GB
@@ -294,9 +311,26 @@ jest.mock('react-native-device-info', () => ({
   isEmulator: jest.fn(() => Promise.resolve(false)),
   getDeviceId: jest.fn(() => 'test-device-id'),
   getHardware: jest.fn(() => Promise.resolve('unknown')),
-  // The power state the phone reports. A global, so a test's setting survives jest.resetModules; a test
-  // sets globalThis.__powerState.
-  usePowerState: jest.fn(() => (globalThis as { __powerState?: object }).__powerState ?? { batteryLevel: -1, batteryState: 'unknown', lowPowerMode: false }),
+  usePowerState: () => {
+    const react = jest.requireActual('react') as typeof import('react');
+    const [power, setPower] = react.useState(() => ({ ...mockFakeBattery.power }));
+    react.useEffect(() => {
+      const listener = (kind: 'power' | 'level') => { if (kind === 'power') setPower({ ...mockFakeBattery.power }); };
+      mockFakeBattery.listeners.add(listener);
+      return () => { mockFakeBattery.listeners.delete(listener); };
+    }, []);
+    return power;
+  },
+  useBatteryLevel: () => {
+    const react = jest.requireActual('react') as typeof import('react');
+    const [level, setLevel] = react.useState(() => mockFakeBattery.power.batteryLevel);
+    react.useEffect(() => {
+      const listener = (kind: 'power' | 'level') => { if (kind === 'level') setLevel(mockFakeBattery.power.batteryLevel); };
+      mockFakeBattery.listeners.add(listener);
+      return () => { mockFakeBattery.listeners.delete(listener); };
+    }, []);
+    return level;
+  },
 }));
 
 // react-native-image-picker mock

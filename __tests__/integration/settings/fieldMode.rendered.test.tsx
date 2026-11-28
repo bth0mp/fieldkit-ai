@@ -17,8 +17,12 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('../../../src/hooks/useFocusTrigger', () => ({ useFocusTrigger: () => 0 }));
 
+/** What the phone's battery reports now; a change while Home is mounted reaches it as it would on the device. */
 const power = (over: Record<string, unknown>) => {
-  (globalThis as { __powerState?: object }).__powerState = { batteryLevel: 0.9, batteryState: 'unplugged', lowPowerMode: false, ...over };
+  const { act } = require('@testing-library/react-native');
+  act(() => {
+    (globalThis as unknown as { __setBattery: (c: object) => void }).__setBattery({ batteryLevel: 0.9, batteryState: 'unplugged', lowPowerMode: false, ...over });
+  });
 };
 
 async function setup() {
@@ -123,11 +127,66 @@ describe('Field mode (rendered)', () => {
     expect(home.queryByText(text)).toBeNull();
 
     power({ batteryLevel: 0.3, batteryState: 'charging' });
-    home.rerender(React.createElement(t.HomeScreen, { navigation: t.nav }));
-    power({ batteryLevel: 0.15 });
-    home.rerender(React.createElement(t.HomeScreen, { navigation: t.nav }));
+    power({ batteryLevel: 0.15, batteryState: 'unplugged' });
     rtl.fireEvent.press(await home.findByLabelText('Turn on'));
     await rtl.waitFor(() => expect(t.useAppStore.getState().settings.fieldMode).toBe(true));
     expect(home.queryByText(text)).toBeNull();
+  }, 30000);
+
+  it('shows the banner when the battery drains while Home stays open, with no charging change', async () => {
+    power({ batteryLevel: 0.5 });
+    const t = await setup();
+    const { rtl, React } = t;
+    const home = rtl.render(React.createElement(t.HomeScreen, { navigation: t.nav }));
+    expect(home.queryByTestId('field-mode-banner')).toBeNull();
+    power({ batteryLevel: 0.15 });
+    expect(await home.findByText('Battery at 15%. Turn on Field mode?')).toBeTruthy();
+  }, 30000);
+
+  it('brings the suggestion back after the phone charged while the app was closed', async () => {
+    power({ batteryLevel: 0.15 });
+    const t = await setup();
+    const { rtl, React } = t;
+    const home = rtl.render(React.createElement(t.HomeScreen, { navigation: t.nav }));
+    rtl.fireEvent.press(await home.findByLabelText('Not now'));
+    await rtl.waitFor(() => expect(home.queryByTestId('field-mode-banner')).toBeNull());
+    home.unmount();
+
+    // Charged overnight with the app closed: the next reading is 95% and unplugged.
+    power({ batteryLevel: 0.95 });
+    const reopened = rtl.render(React.createElement(t.HomeScreen, { navigation: t.nav }));
+    expect(reopened.queryByTestId('field-mode-banner')).toBeNull();
+    power({ batteryLevel: 0.15 });
+    expect(await reopened.findByText('Battery at 15%. Turn on Field mode?')).toBeTruthy();
+  }, 30000);
+
+  it('keeps Not now while the level only creeps up', async () => {
+    power({ batteryLevel: 0.15 });
+    const t = await setup();
+    const { rtl, React } = t;
+    const home = rtl.render(React.createElement(t.HomeScreen, { navigation: t.nav }));
+    rtl.fireEvent.press(await home.findByLabelText('Not now'));
+    await rtl.waitFor(() => expect(home.queryByTestId('field-mode-banner')).toBeNull());
+    home.unmount();
+
+    power({ batteryLevel: 0.18 });
+    const reopened = rtl.render(React.createElement(t.HomeScreen, { navigation: t.nav }));
+    await rtl.act(async () => {});
+    expect(reopened.queryByTestId('field-mode-banner')).toBeNull();
+  }, 30000);
+
+  it('holds Not now for the battery saver banner until the phone charges', async () => {
+    power({ batteryLevel: 0.5, lowPowerMode: true });
+    const t = await setup();
+    const { rtl, React } = t;
+    const home = rtl.render(React.createElement(t.HomeScreen, { navigation: t.nav }));
+    rtl.fireEvent.press(await home.findByLabelText('Not now'));
+    await rtl.waitFor(() => expect(home.queryByTestId('field-mode-banner')).toBeNull());
+
+    power({ batteryLevel: 0.55, lowPowerMode: true });
+    expect(home.queryByTestId('field-mode-banner')).toBeNull();
+    power({ batteryLevel: 0.55, lowPowerMode: true, batteryState: 'charging' });
+    power({ batteryLevel: 0.55, lowPowerMode: true });
+    expect(await home.findByText('Battery saver is on. Turn on Field mode?')).toBeTruthy();
   }, 30000);
 });

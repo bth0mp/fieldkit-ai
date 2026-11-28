@@ -45,21 +45,28 @@ export function shouldSuggestFieldMode(p: {
   return (usableLevel(p.batteryLevel) && p.batteryLevel <= LOW_BATTERY) || p.lowPowerMode;
 }
 
-interface SuggestionState { dismissed: boolean }
+/** Not now, and the battery percentage when it was tapped (null when the phone reported none). */
+interface SuggestionState { dismissed: boolean; level: number | null }
+
+/** A later reading this many percentage points above the one at Not now counts as charged again. */
+const RECHARGE_POINTS = 10;
 
 const suggestionStorage = createHydrationGatedStorage<SuggestionState>();
 
-/** Not now: held until the phone has been seen charging. Saved, so a restart does not bring it back. */
+/**
+ * Not now: held until the phone has been seen charging, or reads clearly higher than at Not now (it may have
+ * charged with the app closed). Saved, so a restart does not bring it back.
+ */
 const useSuggestionStore = create<SuggestionState>()(persist(
-  (): SuggestionState => ({ dismissed: false }),
+  (): SuggestionState => ({ dismissed: false, level: null }),
   {
     name: '@fieldkit/field_mode_suggestion',
     storage: suggestionStorage.storage,
     onRehydrateStorage: suggestionStorage.onRehydrateStorage(),
-    merge: suggestionStorage.merge<SuggestionState>((saved, current) => ({
-      ...current,
-      dismissed: typeof saved === 'object' && saved !== null && (saved as SuggestionState).dismissed === true,
-    })),
+    merge: suggestionStorage.merge<SuggestionState>((saved, current) => {
+      const s = typeof saved === 'object' && saved !== null ? saved as Partial<SuggestionState> : {};
+      return { ...current, dismissed: s.dismissed === true, level: typeof s.level === 'number' ? s.level : null };
+    }),
   },
 ));
 suggestionStorage.attach(useSuggestionStore);
@@ -91,16 +98,21 @@ export const fieldModeService = {
       : 'Battery saver is on. Turn on Field mode?';
   },
 
-  /** Not now. */
-  dismissSuggestion(): void {
-    useSuggestionStore.setState({ dismissed: true });
+  /** Not now, with the power reading it was tapped on. */
+  dismissSuggestion(power: PowerSnapshot): void {
+    useSuggestionStore.setState({ dismissed: true, level: batteryPercent(power.batteryLevel) });
   },
 
-  /** Called with every power reading: a charging phone brings the suggestion back for the next low battery. */
+  /**
+   * Called with every power reading: a charging phone, or one reading well above where Not now was tapped,
+   * brings the suggestion back for the next low battery.
+   */
   notePower(power: PowerSnapshot): void {
-    if (isCharging(power.batteryState) && useSuggestionStore.getState().dismissed) {
-      useSuggestionStore.setState({ dismissed: false });
-    }
+    const { dismissed, level } = useSuggestionStore.getState();
+    if (!dismissed) return;
+    const now = batteryPercent(power.batteryLevel);
+    const recharged = level !== null && now !== null && now >= level + RECHARGE_POINTS;
+    if (isCharging(power.batteryState) || recharged) useSuggestionStore.setState({ dismissed: false, level: null });
   },
 
   /** The alert every image request shows while Field mode is on, with the way out. */
