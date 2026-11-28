@@ -18,6 +18,11 @@ describe('parseToolArguments', () => {
     expect(parseToolArguments(undefined)).toEqual({ ok: true, args: {} });
   });
 
+  it('reads a JSON null as no arguments, as a tool with no parameters is called', () => {
+    expect(parseToolArguments('null')).toEqual({ ok: true, args: {} });
+    expect(parseToolArguments(' null ')).toEqual({ ok: true, args: {} });
+  });
+
   it('still reads curly quotes and unquoted keys that small models emit', () => {
     expect(parseToolArguments('{\u201Cexpression\u201D:\u201C7 * 7\u201D}')).toEqual({ ok: true, args: { expression: '7 * 7' } });
     expect(parseToolArguments('{expression: "2+2"}')).toEqual({ ok: true, args: { expression: '2+2' } });

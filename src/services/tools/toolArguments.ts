@@ -36,7 +36,7 @@ export function parseToolArguments(raw: unknown): ParsedToolArguments {
     const obj = asObject(raw);
     return obj ? { ok: true, args: obj } : NOT_JSON;
   }
-  if (!raw.trim()) return { ok: true, args: {} };
+  if (!raw.trim() || raw.trim() === 'null') return { ok: true, args: {} };
   const parsed = parseText(raw.trim());
   return parsed ? { ok: true, args: parsed } : NOT_JSON;
 }

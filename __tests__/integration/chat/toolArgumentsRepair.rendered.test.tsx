@@ -53,6 +53,20 @@ describe('tool arguments in a chat (on-device model)', () => {
     expect(h.view!.queryByText(/Generation Error/i)).toBeNull();
   });
 
+  it('runs a tool that takes no arguments when the model sends null', async () => {
+    const h = await setupChatScreen({ engine: 'llama' });
+    h.enableToolViaUI('get_current_datetime');
+    h.render();
+
+    const nullCall = { id: 'c1', type: 'function', function: { name: 'get_current_datetime', arguments: 'null' } } as unknown as { name: string; arguments: Record<string, unknown> };
+    await h.send('what time is it', { text: '', toolCalls: [nullCall] });
+    await scriptAfterToolResults(h, 1, { text: 'It is late afternoon.' });
+
+    await h.rtl.waitFor(() => { expect(h.view!.queryByText(/It is late afternoon\./)).not.toBeNull(); }, { timeout: 8000 });
+    expect(toolMessages()[0]).toMatch(/Current date and time/i);
+    expect(toolMessages()[0]).not.toMatch(/not valid JSON/);
+  });
+
   it('runs the same call once when the model repeats it, then lets the model answer', async () => {
     const h = await setupChatScreen({ engine: 'llama' });
     h.enableToolViaUI('convert_units');
