@@ -171,7 +171,6 @@ export const ProjectChatsScreen: React.FC = () => {
   const styles = useThemedStyles(createStyles);
   const [alertState, setAlertState] = useState<AlertState>(initialAlertState);
   const [typed, setTyped] = useState('');
-  const selection = useChatSelection();
   const confirmDeleteChats = useConfirmDeleteChats(setAlertState);
 
   const { getProject } = useProjectStore();
@@ -187,6 +186,7 @@ export const ProjectChatsScreen: React.FC = () => {
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 
   const shownChats = filterChats(typed, projectChats);
+  const selection = useChatSelection(shownChats.map(c => c.id));
 
   const handleChatPress = (conversation: Conversation) => {
     if (selection.selecting) {

@@ -12,10 +12,16 @@ import { setupChatScreen } from '../../harness/chatHarness';
 
 const mockNavigate = jest.fn();
 const mockRoute = { params: { projectId: 'p1' } };
+// Whether the screen is the one in view; a test turns it off and re-renders to blur the screen.
+const mockFocus = { focused: true };
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: (...a: unknown[]) => mockNavigate(...a), goBack: () => {}, setOptions: () => {}, addListener: () => () => {} }),
   useRoute: () => mockRoute,
-  useFocusEffect: () => {},
+  // Focus effects run for real: with the screen in view, as the navigation library would; none after it blurs.
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    const focused = mockFocus.focused;
+    require('react').useEffect(() => (focused ? effect() : undefined), [effect, focused]);
+  },
   useIsFocused: () => true,
 }));
 jest.mock('../../../src/hooks/useFocusTrigger', () => ({ useFocusTrigger: () => 0 }));
@@ -27,7 +33,12 @@ const MESSAGE = "Their messages, images and voice notes are removed. This can't 
 async function seed(screenName: string) {
   const t = await setupChatScreen({ engine: 'llama' });
   // The test world loads its own react-native; the Back button is watched on that one.
-  const back = jest.spyOn(require('react-native').BackHandler, 'addEventListener');
+  // Handlers the screen has registered and not yet removed, as the phone's Back button would call them.
+  const active = new Set<() => boolean>();
+  jest.spyOn(require('react-native').BackHandler, 'addEventListener').mockImplementation(((_e: string, h: () => boolean) => {
+    active.add(h);
+    return { remove: () => { active.delete(h); } };
+  }) as never);
   const fs = t.boundary.fs!;
   const voice = (id: string) => `${fs.DocumentDirectoryPath}/recordings/${id}.wav`;
   ['a', 'b', 'c'].forEach((id) => fs.seedFile(voice(id), 100));
@@ -57,14 +68,15 @@ async function seed(screenName: string) {
   const Screen = require(`../../../src/screens/${screenName}`)[screenName];
   const view = t.rtl.render(t.React.createElement(Screen, {}));
   const exists = (p: string) => (fs.module.exists as (p: string) => Promise<boolean>)(p);
-  return { t, view, voice, exists, back };
+  const pressBack = () => [...active].reverse().some((h) => h());
+  return { t, view, voice, exists, pressBack, Screen };
 }
 
 describe.each([
   ['the Chats list', 'ChatsListScreen'],
   ['a project\'s chats', 'ProjectChatsScreen'],
 ])('deleting several chats on %s (rendered)', (_label, screenName) => {
-  beforeEach(() => { mockNavigate.mockClear(); });
+  beforeEach(() => { mockNavigate.mockClear(); mockFocus.focused = true; });
 
   it('long press selects, taps add, Delete asks and then removes the chats with their files', async () => {
     const { t, view, voice, exists } = await seed(screenName);
@@ -101,7 +113,7 @@ describe.each([
   });
 
   it('asks about one chat, and Back or the close button leave selecting without deleting', async () => {
-    const { t, view, back } = await seed(screenName);
+    const { t, view, pressBack } = await seed(screenName);
     const { fireEvent, act } = t.rtl;
 
     fireEvent(view.getByText('Camp stove'), 'longPress');
@@ -110,9 +122,8 @@ describe.each([
     fireEvent.press(view.getByText('Cancel'));
     expect(view.getByText('1 selected')).toBeTruthy();
 
-    const handlers = back.mock.calls.filter((c) => c[0] === 'hardwareBackPress').map((c) => c[1] as () => boolean);
     let handled = false;
-    act(() => { handled = handlers[handlers.length - 1](); });
+    act(() => { handled = pressBack(); });
     expect(handled).toBe(true);
     expect(view.queryByText('1 selected')).toBeNull();
     expect(view.getByText('Camp stove')).toBeTruthy();
@@ -123,7 +134,8 @@ describe.each([
     expect(view.getByText('First aid')).toBeTruthy();
     fireEvent.press(view.getByText('First aid'));
     expect(mockNavigate).toHaveBeenCalledWith('Chat', { conversationId: 'b' });
-    back.mockRestore();
+    act(() => { handled = pressBack(); });
+    expect(handled).toBe(false);
     view.unmount();
   });
 
@@ -142,6 +154,48 @@ describe.each([
     expect(view.getByLabelText('Delete selected').props.accessibilityState).toMatchObject({ disabled: true });
     fireEvent.press(view.getByLabelText('Cancel selection'));
     expect(view.queryByText(/selected$/)).toBeNull();
+    view.unmount();
+  });
+
+  it('acts only on the selected chats that are shown: a search that hides one drops it from the count and the delete', async () => {
+    const { t, view, exists, voice } = await seed(screenName);
+    const { fireEvent, waitFor } = t.rtl;
+
+    fireEvent(view.getByText('Camp stove'), 'longPress');
+    fireEvent.press(view.getByText('First aid'));
+    expect(view.getByText('2 selected')).toBeTruthy();
+    fireEvent.changeText(view.getByPlaceholderText('Search chats'), 'tourniquet');
+    expect(view.queryByText('Camp stove')).toBeNull();
+    expect(view.getByText('1 selected')).toBeTruthy();
+
+    fireEvent.press(view.getByLabelText('Delete selected'));
+    expect(view.getByText('Delete 1 chat?')).toBeTruthy();
+    fireEvent.press(view.getByText('Delete'));
+    await waitFor(() => { expect(view.queryByText('First aid')).toBeNull(); });
+    fireEvent.changeText(view.getByPlaceholderText('Search chats'), '');
+    expect(view.getByText('Camp stove')).toBeTruthy();
+    expect(view.getByText('River crossing')).toBeTruthy();
+    expect(await exists(voice('a'))).toBe(true);
+    view.unmount();
+  });
+
+  it('does not take the Back button once the screen is out of view', async () => {
+    const { t, view, pressBack, Screen } = await seed(screenName);
+    const { fireEvent, act } = t.rtl;
+
+    fireEvent(view.getByText('Camp stove'), 'longPress');
+    mockFocus.focused = false;
+    view.rerender(t.React.createElement(Screen, {}));
+    let handled = true;
+    act(() => { handled = pressBack(); });
+    expect(handled).toBe(false);
+    expect(view.getByText('1 selected')).toBeTruthy();
+
+    mockFocus.focused = true;
+    view.rerender(t.React.createElement(Screen, {}));
+    act(() => { handled = pressBack(); });
+    expect(handled).toBe(true);
+    expect(view.queryByText('1 selected')).toBeNull();
     view.unmount();
   });
 });

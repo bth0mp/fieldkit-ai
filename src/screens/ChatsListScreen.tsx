@@ -50,7 +50,12 @@ export const ChatsListScreen: React.FC = () => {
   const [alertState, setAlertState] = useState<AlertState>(initialAlertState);
   const { goTo } = useSpotlightTour();
   const [typed, setTyped] = useState('');
-  const selection = useChatSelection();
+  // Sort conversations by updatedAt (most recent first)
+  const sortedConversations = [...conversations].sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  );
+  const shownConversations = filterChats(typed, sortedConversations);
+  const selection = useChatSelection(shownConversations.map(c => c.id));
   const confirmDeleteChats = useConfirmDeleteChats(setAlertState);
 
   // Reactive: image model loaded → spotlight "New Chat" button (step 14)
@@ -172,13 +177,6 @@ export const ChatsListScreen: React.FC = () => {
       </Swipeable>
     );
   };
-
-  // Sort conversations by updatedAt (most recent first)
-  const sortedConversations = [...conversations].sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-  );
-
-  const shownConversations = filterChats(typed, sortedConversations);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
