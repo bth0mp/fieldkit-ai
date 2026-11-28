@@ -24,8 +24,9 @@ export function chunkLabel(chunk: RagSearchResult): string {
  * A chunk scores at least this against the question (cosine, 0 to 1) to count as a match; passages below it are
  * not injected and not cited.
  */
-// ponytail: provisional until it is calibrated on real guide questions and unrelated ones.
-export const MIN_RELEVANCE = 0.3;
+// Calibrated on the bundled first-aid guide with MiniLM: ten first-aid questions scored 0.589 to 0.797 at best,
+// ten unrelated ones 0.287 at most. ponytail: one guide and one model; re-measure when the embedding model changes.
+export const MIN_RELEVANCE = 0.4;
 
 interface SearchResult {
   chunks: RagSearchResult[];
