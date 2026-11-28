@@ -4,6 +4,7 @@
  * model, on the phone or on a server, so a bad call is handled the same way for both.
  */
 import { AVAILABLE_TOOLS } from './registry';
+import type { ToolCall } from './types';
 
 export type ParsedToolArguments = { ok: true; args: Record<string, unknown> } | { ok: false; problem: string };
 
@@ -62,4 +63,31 @@ function sortKeys(value: unknown): unknown {
 /** The tool name and its arguments with keys sorted at every level: equal for two calls that mean the same. */
 export function toolCallKey(toolName: string, args: Record<string, unknown>): string {
   return `${toolName}${JSON.stringify(sortKeys(args))}`;
+}
+
+/** What the tool loop remembers about one turn's calls: which tools were sent back, which calls ran. */
+export interface ToolCallLedger { repaired: Set<string>; ran: Set<string> }
+
+export const newToolCallLedger = (): ToolCallLedger => ({ repaired: new Set(), ran: new Set() });
+
+/**
+ * Decides whether a call runs. Null means it does: it is recorded as run. Otherwise the call does not run, `note`
+ * is its result for the model, and `answerNow` says the model must now answer with no more tools (a second bad
+ * call to one tool, or a repeat). Each tool gets one repair per turn.
+ */
+export function reviewToolCall(ledger: ToolCallLedger, call: Pick<ToolCall, 'name' | 'arguments' | 'argumentsProblem'>): { note: string; answerNow: boolean } | null {
+  const { name } = call;
+  const missing = call.argumentsProblem ? null : missingRequired(name, call.arguments);
+  if (call.argumentsProblem || missing) {
+    const answerNow = ledger.repaired.has(name);
+    ledger.repaired.add(name);
+    const note = missing
+      ? `Arguments for ${name} are missing required parameter: ${missing}. Call ${name} again with it.`
+      : `Arguments for ${name} were not valid JSON. Call ${name} again with valid JSON arguments.`;
+    return { note, answerNow };
+  }
+  const key = toolCallKey(name, call.arguments);
+  if (ledger.ran.has(key)) return { note: `You already called ${name} with these arguments. Answer now with what you have.`, answerNow: true };
+  ledger.ran.add(key);
+  return null;
 }

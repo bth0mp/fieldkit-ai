@@ -59,11 +59,10 @@ describe('tool arguments in a chat (on-device model)', () => {
     h.render();
 
     await h.send('how far is a marathon in km', { text: '', toolCalls: [llamaCall(GOOD)] });
-    // The repeat ends tool use with no pause, so the model's last turn is scripted with the repeat: the model
-    // is asked once more with no tools, and only its words are used.
-    await scriptAfterToolResults(h, 1, { text: 'A marathon is about 42.2 km.', toolCalls: [llamaCall(GOOD)] });
+    await scriptAfterToolResults(h, 1, { text: '', toolCalls: [llamaCall(GOOD)] });
+    await scriptAfterToolResults(h, 2, { text: 'A marathon is about 42.2 km.' });
 
-    await h.rtl.waitFor(() => { expect(h.view!.queryAllByText(/A marathon is about 42\.2 km\./).length).toBeGreaterThan(0); }, { timeout: 8000 });
+    await h.rtl.waitFor(() => { expect(h.view!.queryByText(/A marathon is about 42\.2 km\./)).not.toBeNull(); }, { timeout: 8000 });
     await h.rtl.waitFor(() => { expect(toolMessages()).toHaveLength(2); });
     const results = toolMessages();
     expect(results.filter(r => /26\.2 mi = 42\.1648 km/.test(r))).toHaveLength(1);
@@ -71,6 +70,41 @@ describe('tool arguments in a chat (on-device model)', () => {
     const completions = h.boundary.llama!.calls.completion;
     const lastAsk = completions[completions.length - 1][0] as { tools?: unknown[] };
     expect(lastAsk.tools ?? []).toHaveLength(0);
+  });
+});
+
+describe('tool arguments in a chat (LiteRT model)', () => {
+  const litertCall = (args: unknown) => ({ id: 'n1', name: 'convert_units', arguments: args }) as { name: string; arguments: Record<string, unknown> };
+  const answers = (h: Harness): string[] => (h.boundary.litert.module.respondToToolCall.mock.calls as unknown[][]).map(c => String(c[1]));
+
+  it('sends bad arguments back once, and does not run a repeated call', async () => {
+    const h = await setupChatScreen({ engine: 'litert' });
+    h.enableToolViaUI('convert_units');
+    h.render();
+
+    await h.send('how far is a marathon in km', {
+      toolCalls: [litertCall('{bad'), litertCall({ value: 26.2, from: 'miles', to: 'km' }), litertCall({ to: 'km', from: 'miles', value: 26.2 })],
+      content: 'A marathon is about 42.2 km.',
+    });
+
+    await h.rtl.waitFor(() => { expect(h.view!.queryByText(/A marathon is about 42\.2 km\./)).not.toBeNull(); }, { timeout: 8000 });
+    const sent = answers(h);
+    expect(sent[0]).toBe(REPAIR_NOTE);
+    expect(sent[1]).toMatch(/26\.2 mi = 42\.1648 km/);
+    expect(sent[2]).toBe(REPEAT_NOTE);
+  });
+
+  it('still answers the native call when the envelope is not valid JSON', async () => {
+    const h = await setupChatScreen({ engine: 'litert' });
+    h.enableToolViaUI('convert_units');
+    h.render();
+    h.boundary.litert.scriptHang();
+    await h.send('how far is a marathon in km', {});
+
+    await h.rtl.waitFor(() => { expect(h.boundary.litert.module.sendMessage).toHaveBeenCalled(); });
+    await h.rtl.act(async () => { h.boundary.litert.events.emit('litert_tool_call', '{"id":"t9","name":"convert_units","arguments":{bad'); });
+
+    await h.rtl.waitFor(() => { expect(h.boundary.litert.module.respondToToolCall).toHaveBeenCalledWith('t9', REPAIR_NOTE); });
   });
 });
 

@@ -11,7 +11,7 @@ import { normalizeToolResult, toolDeclinedResult, toolErrorResult, toolInvalidRe
 import { approvalRequired, handlesPrivateData, offeredToolIdsForTurn, toolCallOffered } from './tools/toolOffering';
 import { approvalSummaryFor } from './tools/approvalSummary';
 import { preApprovalProblem } from './tools/callValidation';
-import { parseToolArguments, missingRequired, toolCallKey } from './tools/toolArguments';
+import { parseToolArguments, newToolCallLedger, reviewToolCall, type ToolCallLedger } from './tools/toolArguments';
 import { actionApprovalService } from './actions/actionApprovalService';
 import { modelInputImageUris, modelInputAudioUris } from './modelMedia';
 import { providerRegistry } from './providers';
@@ -43,8 +43,12 @@ function parseXmlStyleToolCall(body: string, idSuffix: number): ToolCall | null 
 }
 
 function parseToolCallBody(body: string, idSuffix: number): ToolCall | null {
-  const makeCall = (name: string, args: any): ToolCall =>
-    ({ id: `text-tc-${Date.now()}-${idSuffix}`, name, arguments: normalizeToolArgs(args) });
+  // Arguments that are not usable JSON (a stringified object that does not parse) are flagged, not run as {}.
+  const makeCall = (name: string, args: any): ToolCall => {
+    const parsed = parseToolArguments(args);
+    const id = `text-tc-${Date.now()}-${idSuffix}`;
+    return parsed.ok ? { id, name, arguments: parsed.args } : { id, name, arguments: {}, argumentsProblem: parsed.problem };
+  };
 
   // Standard JSON: {"name": "tool", "arguments": {...}}
   try {
@@ -87,23 +91,6 @@ function parseJsonLenient(s: string): any {
   catch { return JSON.parse(fixUnquotedKeys(s)); }
 }
 
-/**
- * Normalize a tool call's `arguments` to an object. Small models sometimes emit
- * arguments as a STRINGIFIED JSON object ("{...}") rather than an object (Q3);
- * forwarding that string verbatim gives the tool undefined params. Parse a
- * JSON-object string to an object; pass a real object through; anything else → {}.
- */
-function normalizeToolArgs(args: any): Record<string, any> {
-  if (typeof args === 'string') {
-    const s = args.trim();
-    if (s.startsWith('{')) {
-      try { return parseJsonLenient(s); } catch { /* not JSON → no usable params */ }
-    }
-    return {};
-  }
-  return args && typeof args === 'object' ? args : {};
-}
-
 function parseGemmaColonArgs(name: string, colonArgs: string): Record<string, any> {
   if (colonArgs.startsWith(name)) {
     const jsonBody = colonArgs.slice(name.length).trim();
@@ -130,21 +117,21 @@ function parseGemmaToolCallBody(raw: string, toolCalls: ToolCall[]): void {
   const name = nameMatch[1];
   const rest = raw.slice(nameMatch[0].length).trim();
   let args: Record<string, any> = {};
+  let argumentsProblem: string | undefined;
 
   const argsStr = (/^\((\{[\s\S]*\})\)$/).exec(rest)?.[1] ?? (/^(\{[\s\S]*\})$/).exec(rest)?.[1] ?? null;
   if (argsStr) {
     try {
       args = parseJsonLenient(argsStr);
-    } catch { /* fall through */ }
+    } catch { argumentsProblem = 'not valid JSON'; }
   } else if (rest.startsWith(':')) {
     args = parseGemmaColonArgs(name, rest.slice(1));
   }
-  args = normalizeToolArgs(args);
 
   if (name === 'web_search' && !args.query && args.queries) {
     args = { ...args, query: Array.isArray(args.queries) ? args.queries[0] : args.queries };
   }
-  toolCalls.push({ id: `gemma-tc-${Date.now()}-${toolCalls.length}`, name, arguments: args });
+  toolCalls.push({ id: `gemma-tc-${Date.now()}-${toolCalls.length}`, name, arguments: args, ...(argumentsProblem ? { argumentsProblem } : {}) });
 }
 
 /** Parse Gemma 4's native tool call format: <|tool_call>call:NAME{...}<tool_call|> and <tool_call:NAME{...}<tool_call|> */
@@ -330,14 +317,6 @@ function turnEnded(ctx: ToolLoopContext): boolean {
   return ctx.isAborted() || !(ctx.isTurnLive?.() ?? true);
 }
 
-/** What the loop remembers about this turn's calls, so a bad call is sent back once and a repeat is not run. */
-interface ToolCallLedger { repaired: Set<string>; ran: Set<string> }
-
-const repairNote = (tc: ToolCall, missing: string | null): string => missing
-  ? `Arguments for ${tc.name} are missing required parameter: ${missing}. Call ${tc.name} again with it.`
-  : `Arguments for ${tc.name} were not valid JSON. Call ${tc.name} again with valid JSON arguments.`;
-const repeatNote = (tc: ToolCall): string => `You already called ${tc.name} with these arguments. Answer now with what you have.`;
-
 /** The model is told what was wrong, as the call's result; the call does not run. */
 function noteResult(tc: ToolCall, content: string, start: number): ToolResult {
   return { toolCallId: tc.id, name: tc.name, content, status: 'ok', durationMs: Math.max(0, Date.now() - start) };
@@ -368,21 +347,12 @@ async function executeToolCalls(ctx: ToolLoopContext, round: { toolCalls: ToolCa
       }
     }
     const start = Date.now();
-    const missing = tc.argumentsProblem ? null : missingRequired(tc.name, tc.arguments);
-    if (tc.argumentsProblem || missing) {
-      // One repair per tool per turn: the second bad call to the same tool ends tool use for the turn.
-      if (ledger.repaired.has(tc.name)) answerNow = true;
-      ledger.repaired.add(tc.name);
-      addToolResult(tc, noteResult(tc, repairNote(tc, missing), start));
+    const review = reviewToolCall(ledger, tc);
+    if (review) {
+      if (review.answerNow) answerNow = true;
+      addToolResult(tc, noteResult(tc, review.note, start));
       continue;
     }
-    const key = toolCallKey(tc.name, tc.arguments);
-    if (ledger.ran.has(key)) {
-      answerNow = true;
-      addToolResult(tc, noteResult(tc, repeatNote(tc), start));
-      continue;
-    }
-    ledger.ran.add(key);
     if (ctx.projectId) tc.context = { projectId: ctx.projectId };
     ctx.callbacks?.onToolCallStart?.(tc.name, tc.arguments);
     const result = await executeToolCallSafely(tc, ctx);
@@ -548,8 +518,14 @@ function buildLiteRTToolCallHandler(ctx: ToolLoopContext, conversationId: string
   // Per-turn counter: this closure is rebuilt once per generation, so it resets each new
   // message and the native loop reuses it for every tool call within the turn.
   let toolCallCount = 0;
-  return async (name: string, args: Record<string, unknown>): Promise<string> => {
+  const ledger = newToolCallLedger();
+  return async (name: string, rawArgs: unknown): Promise<string> => {
     if (ctx.isAborted()) return 'Aborted';
+    // The same checks as the JS loop: bad arguments get one repair, a repeat is not run.
+    const parsed = parseToolArguments(rawArgs);
+    const review = reviewToolCall(ledger, parsed.ok ? { name, arguments: parsed.args } : { name, arguments: {}, argumentsProblem: parsed.problem });
+    if (review) return review.note;
+    const args = parsed.ok ? parsed.args : {};
     toolCallCount++;
     if (toolCallCount > MAX_LITERT_TOOL_CALLS) {
       return `Tool call limit reached (${MAX_LITERT_TOOL_CALLS} per response). Do not call any more tools. Answer now using the information you already have.`;
@@ -868,7 +844,7 @@ export async function runToolLoop(ctx: ToolLoopContext): Promise<ToolLoopOutcome
 
   const loopMessages = [...ctx.messages];
   let totalToolCalls = 0;
-  const ledger: ToolCallLedger = { repaired: new Set(), ran: new Set() };
+  const ledger = newToolCallLedger();
   const state: ToolLoopState = { firstTokenFired: false, thinkingDoneFired: false, streamedContent: '', reasoningContent: '' };
   for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration++) {
     // Not only aborted: a stop during the post-tool pause can be followed by a queued turn that resets the
@@ -948,19 +924,17 @@ export async function runToolLoop(ctx: ToolLoopContext): Promise<ToolLoopOutcome
     // another completion. The declined results stay: they pair with the stored tool-call message.
     if (turnEnded(ctx)) return { interrupted: true };
 
-    // A second bad call, or a repeat, ends tool use: the next model call is made with no tools.
-    if (answerNow) {
-      chatStore.setIsThinking(true);
-      await forceFinalTextResponse(ctx, state, loopMessages);
-      return { interrupted: false };
-    }
-
     chatStore.setIsThinking(true);
     // The pause exists to let an on-device llama context settle between the tool
     // result and the next prefill. Remote providers have no native context to
     // release, so skip the dead time there — it only inflated MCP latency per turn.
     if (!isUsingRemote(ctx.forceRemote)) {
       await new Promise<void>(resolve => setTimeout(resolve, CONTEXT_RELEASE_PAUSE_MS));
+    }
+    // A second bad call, or a repeat, ends tool use: the next model call is made with no tools.
+    if (answerNow) {
+      await forceFinalTextResponse(ctx, state, loopMessages);
+      return { interrupted: false };
     }
   }
   // Reached only via the top-of-iteration break (the turn ended) or iteration exhaustion.
