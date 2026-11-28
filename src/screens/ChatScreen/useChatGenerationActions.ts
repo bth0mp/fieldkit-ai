@@ -272,11 +272,11 @@ export async function handleImageGenerationFn(
   call: ImageGenCall,
 ): Promise<void> {
   const { prompt, conversationId, skipUserMessage = false, attachments } = call;
-  // Field mode turns images off: say so before the message is added or any model is touched.
-  if (fieldModeService.isOn()) { deps.setAlertState(fieldModeService.imageOffAlert()); return; }
   if (!deps.activeImageModel) { deps.setAlertState(showAlert('Error', 'No image model loaded.')); return; }
   // Keep attachments (e.g. a voice note) so the user message renders as a voice note.
   if (!skipUserMessage) { deps.addMessage(conversationId, { role: 'user', content: prompt, attachments }); }
+  // Field mode turns images off: the person's message stays in the chat, and the alert says why and offers the way out.
+  if (fieldModeService.isOn()) { deps.setAlertState(fieldModeService.imageOffAlert()); return; }
   // Do NOT thread steps/guidanceScale from deps.settings — that is a React render snapshot, one
   // change stale (the off-by-one the user hit: change steps → next gen still used the old value).
   // The service reads imageSteps/imageGuidanceScale FRESH from useAppStore.getState() at gen time,
@@ -517,12 +517,15 @@ async function dispatchResolvedTurn(
     conversationId: string;
     /** True on resend: the user message already exists in history, so the image path must not re-add it. */
     imageSkipsUserMessage: boolean;
+    /** The person chose an image (image mode forced, or a replayed image turn), as opposed to the app guessing it. */
+    imageRequested: boolean;
     /** Called when the text route needs a text model (image-only device) but none could be provisioned —
      *  send stashes a pending message here; resend just bails. Return value is ignored (the turn is handled). */
     onTextModelUnavailable: () => void;
   },
 ): Promise<ResolvedDispatch> {
-  const shouldGenerateImage = kind === 'image';
+  // Field mode: an image the app only guessed at is answered as text; a chosen image gets the Field mode alert.
+  const shouldGenerateImage = kind === 'image' && !(fieldModeService.isOn() && !opts.imageRequested);
   if (shouldGenerateImage && deps.activeImageModel) {
     logger.log('[ROUTE-SM] dispatch → IMAGE pipeline');
     await handleImageGenerationFn(deps, { prompt: opts.text, conversationId: opts.conversationId, attachments: opts.attachments, skipUserMessage: opts.imageSkipsUserMessage });
@@ -572,7 +575,7 @@ async function dispatchTurn(
   const kind = await resolveTurnKind(deps, { text: messageTextForRoute, forceImageMode: imageMode === 'force', imageEnabled: imageMode !== 'disabled' });
   // ONE post-decision dispatch seam, shared with resend (image-model guard + text-provision path).
   const result = await dispatchResolvedTurn(deps, kind, {
-    text, attachments, conversationId, imageSkipsUserMessage: false,
+    text, attachments, conversationId, imageSkipsUserMessage: false, imageRequested: imageMode === 'force',
     onTextModelUnavailable: () => { deps.setPendingMessage?.({ text, attachments, conversationId, imageMode }); },
   });
   if (result.handled) return;
@@ -646,7 +649,7 @@ async function regenerateTurn(deps: GenerationDeps, call: RegenerateCall): Promi
   // message already exists in history on resend.
   const result = await dispatchResolvedTurn(deps, kind, {
     text: userMessage.content, attachments: userMessage.attachments, conversationId: targetConversationId,
-    imageSkipsUserMessage: true,
+    imageSkipsUserMessage: true, imageRequested: true,
     onTextModelUnavailable: () => { deps.setPendingMessage?.({ text: userMessage.content, attachments: userMessage.attachments, conversationId: targetConversationId }); },
   });
   if (result.handled) return;

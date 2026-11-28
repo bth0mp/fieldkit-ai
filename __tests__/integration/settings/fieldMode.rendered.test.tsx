@@ -64,7 +64,7 @@ describe('Field mode (rendered)', () => {
     expect(t.useAppStore.getState().settings.liteRTMaxTokens).toBe(4096);
   }, 30000);
 
-  it('refuses an image request and offers to turn Field mode off', async () => {
+  it('refuses an explicit image request, keeps the typed message, and offers to turn Field mode off', async () => {
     power({});
     const h = await setupChatScreen({ engine: 'llama' });
     const { rtl } = h;
@@ -77,9 +77,26 @@ describe('Field mode (rendered)', () => {
     await h.tapSend('a fox in snow');
     const view = h.view!;
     expect(await view.findByText('Image generation is off in Field mode.')).toBeTruthy();
+    expect(view.getAllByText('a fox in snow').length).toBeGreaterThan(0); // what was typed stays in the chat
     expect(h.boundary.diffusion.calls.generateImage).toHaveLength(0);
     rtl.fireEvent.press(view.getByText('Turn off Field mode'));
     await rtl.waitFor(() => expect(h.useAppStore.getState().settings.fieldMode).toBe(false));
+  }, 40000);
+
+  it('answers a guessed image intent as text: the message stays and no alert shows', async () => {
+    const h = await setupChatScreen({ engine: 'llama' });
+    power({});
+    const { rtl } = h;
+    h.render();
+    await h.placeImageModel({ backend: 'coreml' });
+    await require('../../../src/services/activeModelService').activeModelService.loadImageModel('sd');
+    rtl.act(() => { h.useAppStore.getState().updateSettings({ fieldMode: true, imageGenerationMode: 'auto', autoDetectMethod: 'pattern' }); });
+    await h.send('draw a fox in snow', { text: 'Here is a fox in snow, described in words.' });
+    const view = h.view!;
+    expect(await view.findByText('Here is a fox in snow, described in words.')).toBeTruthy();
+    expect(view.getAllByText('draw a fox in snow').length).toBeGreaterThan(0);
+    expect(view.queryByText('Image generation is off in Field mode.')).toBeNull();
+    expect(h.boundary.diffusion.calls.generateImage).toHaveLength(0);
   }, 40000);
 
   it('shows a chip on Home while on, and the chip opens Settings', async () => {
