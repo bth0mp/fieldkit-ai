@@ -41,16 +41,22 @@ export function parseToolArguments(raw: unknown): ParsedToolArguments {
   return parsed ? { ok: true, args: parsed } : NOT_JSON;
 }
 
+/** Every required parameter of a built-in tool the call leaves out (or leaves blank), in the tool's order. */
+function missingRequiredAll(toolName: string, args: Record<string, unknown>): string[] {
+  const tool = AVAILABLE_TOOLS.find(candidate => candidate.name === toolName);
+  if (!tool) return [];
+  return Object.entries(tool.parameters)
+    .filter(([param, spec]) => {
+      if (!spec.required) return false;
+      const value = args[param];
+      return value === undefined || value === null || (typeof value === 'string' && !value.trim());
+    })
+    .map(([param]) => param);
+}
+
 /** The first required parameter of a built-in tool the call leaves out (or leaves blank), else null. */
 export function missingRequired(toolName: string, args: Record<string, unknown>): string | null {
-  const tool = AVAILABLE_TOOLS.find(candidate => candidate.name === toolName);
-  if (!tool) return null;
-  for (const [param, spec] of Object.entries(tool.parameters)) {
-    if (!spec.required) continue;
-    const value = args[param];
-    if (value === undefined || value === null || (typeof value === 'string' && !value.trim())) return param;
-  }
-  return null;
+  return missingRequiredAll(toolName, args)[0] ?? null;
 }
 
 function sortKeys(value: unknown): unknown {
@@ -77,12 +83,12 @@ export const newToolCallLedger = (): ToolCallLedger => ({ repaired: new Set(), r
  */
 export function reviewToolCall(ledger: ToolCallLedger, call: Pick<ToolCall, 'name' | 'arguments' | 'argumentsProblem'>): { note: string; answerNow: boolean } | null {
   const { name } = call;
-  const missing = call.argumentsProblem ? null : missingRequired(name, call.arguments);
-  if (call.argumentsProblem || missing) {
+  const missing = call.argumentsProblem ? [] : missingRequiredAll(name, call.arguments);
+  if (call.argumentsProblem || missing.length > 0) {
     const answerNow = ledger.repaired.has(name);
     ledger.repaired.add(name);
-    const note = missing
-      ? `Arguments for ${name} are missing required parameter: ${missing}. Call ${name} again with it.`
+    const note = missing.length > 0
+      ? `Arguments for ${name} are missing required parameter${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}. Call ${name} again with ${missing.length > 1 ? 'them' : 'it'}.`
       : `Arguments for ${name} were not valid JSON. Call ${name} again with valid JSON arguments.`;
     return { note, answerNow };
   }

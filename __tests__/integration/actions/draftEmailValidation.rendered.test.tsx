@@ -42,17 +42,17 @@ jest.setTimeout(40000);
 describe('draft_email calls that cannot become a draft', () => {
   it('an empty body shows no card and names the missing body', async () => {
     const h = await refusedDraft({ to: 'bob@example.com', subject: 'Hi', body: '' }, 'I need the message text.');
-    await h.rtl.waitFor(() => { expect(h.view!.getByText(/Missing required parameter: body\./)).toBeTruthy(); });
+    await h.rtl.waitFor(() => { expect(h.view!.getByText(/missing required parameter: body./)).toBeTruthy(); });
   });
 
   it('a call with no arguments names the subject and the body', async () => {
     const h = await refusedDraft({}, 'What should the email say?');
-    await h.rtl.waitFor(() => { expect(h.view!.getByText(/Missing required parameters: subject, body\./)).toBeTruthy(); });
+    await h.rtl.waitFor(() => { expect(h.view!.getByText(/missing required parameters: subject, body./)).toBeTruthy(); });
   });
 
   it('a blank subject counts as missing', async () => {
     const h = await refusedDraft({ subject: '   ', body: 'Hello' }, 'What is the subject?');
-    await h.rtl.waitFor(() => { expect(h.view!.getByText(/Missing required parameter: subject\./)).toBeTruthy(); });
+    await h.rtl.waitFor(() => { expect(h.view!.getByText(/missing required parameter: subject./)).toBeTruthy(); });
   });
 
   it('more recipients than one draft can carry are refused, not dropped', async () => {

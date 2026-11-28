@@ -1,4 +1,4 @@
-import { parseToolArguments, missingRequired, toolCallKey } from '../../../../src/services/tools/toolArguments';
+import { parseToolArguments, missingRequired, toolCallKey, reviewToolCall, newToolCallLedger } from '../../../../src/services/tools/toolArguments';
 
 describe('parseToolArguments', () => {
   it('reads a JSON object string', () => {
@@ -53,5 +53,20 @@ describe('toolCallKey', () => {
   it('differs when the name or a value differs', () => {
     expect(toolCallKey('a', { b: 1 })).not.toBe(toolCallKey('c', { b: 1 }));
     expect(toolCallKey('a', { b: 1 })).not.toBe(toolCallKey('a', { b: 2 }));
+  });
+});
+
+describe('reviewToolCall', () => {
+  it('names every required parameter the call leaves out', () => {
+    const review = reviewToolCall(newToolCallLedger(), { name: 'draft_email', arguments: {} });
+    expect(review?.note).toBe('Arguments for draft_email are missing required parameters: subject, body. Call draft_email again with them.');
+    expect(review?.answerNow).toBe(false);
+  });
+
+  it('names a single missing parameter and ends tool use on the second bad call', () => {
+    const ledger = newToolCallLedger();
+    const call = { name: 'draft_email', arguments: { subject: 'Hi', body: ' ' } };
+    expect(reviewToolCall(ledger, call)?.note).toBe('Arguments for draft_email are missing required parameter: body. Call draft_email again with it.');
+    expect(reviewToolCall(ledger, call)?.answerNow).toBe(true);
   });
 });
