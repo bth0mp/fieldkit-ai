@@ -204,7 +204,8 @@ jest.mock('react-native/jest/mockNativeComponent', () => {
 
 // react-native-audio-api mock
 jest.mock('react-native-audio-api', () => ({
-  AudioContext: jest.fn().mockImplementation(() => ({
+  AudioContext: jest.fn().mockImplementation(() => {
+   const context: Record<string, unknown> = {
     createBuffer: jest.fn().mockReturnValue({ copyToChannel: jest.fn() }),
     createBufferSource: jest.fn().mockReturnValue({
       connect: jest.fn(),
@@ -223,11 +224,14 @@ jest.mock('react-native-audio-api', () => ({
     })),
     currentTime: 0,
     destination: {},
+    // Like the device: a new context is suspended, resume() starts the output stream, suspend() and close() stop it.
     state: 'suspended',
-    resume: jest.fn().mockResolvedValue(undefined),
-    suspend: jest.fn().mockResolvedValue(undefined),
-    close: jest.fn().mockResolvedValue(undefined),
-  })),
+    resume: jest.fn().mockImplementation(async () => { context.state = 'running'; }),
+    suspend: jest.fn().mockImplementation(async () => { context.state = 'suspended'; }),
+    close: jest.fn().mockImplementation(async () => { context.state = 'closed'; }),
+   };
+   return context;
+  }),
   AudioManager: {
     setAudioSessionOptions: jest.fn(),
     setAudioSessionActivity: jest.fn().mockResolvedValue(true),

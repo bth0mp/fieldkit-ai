@@ -1108,6 +1108,8 @@ export interface NativeBoundary {
   screen: { setKeepScreenOn: jest.Mock };
   /** How many clicks the app has played through react-native-audio-api (one oscillator started each). */
   audioClicks(): number;
+  /** Whether any audio context is running, which on the device means an output stream is open and drawing power. */
+  audioStreamRunning(): boolean;
   /** RN Linking (its jest mock): openURL records the URL handed to the OS (e.g. a mailto: draft). */
   linking: { openURL: jest.Mock; canOpenURL: jest.Mock };
   /** RN Clipboard (its jest mock): setString records what was copied. */
@@ -1285,5 +1287,10 @@ export function installNativeBoundary(opts: InstallOpts = {}): NativeBoundary {
     return clicks;
   };
 
-  return { litert, litertEvents: handle, diffusion, fs: fsFake, llama: llamaFake, download: downloadFake, whisper: whisperFake, speech: speechFake, calendar: calendarFake, documents: documentsFake, screen: screenFake, audioClicks, linking: RN.Linking, clipboard: RN.Clipboard, share: shareModule, setRam, emitMemoryWarning: () => appState.handle.emit('memoryWarning'), emitAppStateChange: (state) => appState.handle.emit('change', state) };
+  const audioStreamRunning = () => {
+    const { AudioContext } = jest.requireMock('react-native-audio-api') as { AudioContext: { mock: { results: { value: { state: string } }[] } } };
+    return AudioContext.mock.results.some(r => r.value.state === 'running');
+  };
+
+  return { litert, litertEvents: handle, diffusion, fs: fsFake, llama: llamaFake, download: downloadFake, whisper: whisperFake, speech: speechFake, calendar: calendarFake, documents: documentsFake, screen: screenFake, audioClicks, audioStreamRunning, linking: RN.Linking, clipboard: RN.Clipboard, share: shareModule, setRam, emitMemoryWarning: () => appState.handle.emit('memoryWarning'), emitAppStateChange: (state) => appState.handle.emit('change', state) };
 }

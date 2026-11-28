@@ -93,10 +93,19 @@ describe('First aid (rendered)', () => {
     expect(Vibration.vibrate).toHaveBeenCalledTimes(3);
     expect(boundary.audioClicks()).toBe(5);
 
+    expect(boundary.audioStreamRunning()).toBe(true);
     rtl.fireEvent.press(ui.getByText('Stop'));
     expect(ui.getByText('Start')).toBeTruthy();
     await beats(5);
     expect(boundary.audioClicks()).toBe(5);
+    // Stop closes the output stream, so nothing keeps drawing power after the beat.
+    expect(boundary.audioStreamRunning()).toBe(false);
+
+    // Start again: the clicks come back.
+    rtl.fireEvent.press(ui.getByText('Start'));
+    await beats(1);
+    expect(boundary.audioClicks()).toBe(7);
+    expect(boundary.audioStreamRunning()).toBe(true);
   }, 40000);
 
   it('stops the beat when the person leaves the screen', async () => {
