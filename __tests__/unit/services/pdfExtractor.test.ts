@@ -83,6 +83,13 @@ describe('PDFExtractor (with native module)', () => {
     expect(await pdfExtractor.extractText('/path/to/file.pdf')).toBe('Page 1\n\nPage 2\n\n');
   });
 
+  it('extractText returns nothing when every page is empty, as a scan is', async () => {
+    mockExtractText.mockResolvedValue('');
+
+    const { pdfExtractor } = require('../../../src/services/pdfExtractor');
+    expect(await pdfExtractor.extractText('/path/to/scan.pdf')).toBe('');
+  });
+
   it('extractPages splits on the separator, drops one trailing empty page and keeps empty middle pages', async () => {
     mockExtractText.mockResolvedValue('Page 1\u000C\u000CPage 3\u000C');
 

@@ -25,6 +25,8 @@ class PDFExtractor {
    */
   async extractText(filePath: string, maxChars: number = 50000): Promise<string> {
     const raw = await this.extractRaw(filePath, maxChars);
+    // A scan has pages but no text: that reads as empty, not as a run of blank lines.
+    if (raw.replaceAll(PAGE_SEPARATOR, '').trim() === '') return '';
     return raw.replaceAll(PAGE_SEPARATOR, '\n\n');
   }
 
