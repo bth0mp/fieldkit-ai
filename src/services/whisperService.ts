@@ -11,6 +11,7 @@ import { WHISPER_MODELS, cleanTranscription } from './whisperModels';
 import * as whisperModelFiles from './whisperModelFiles';
 import { settleDownloadRow } from './whisperDownloadRow';
 import { appLockService } from './appLockService';
+import { liveWords } from './speech/liveWords';
 
 // Re-export the model catalog + transcription normalizer (moved to whisperModels.ts
 // to keep this file within the max-lines budget). Behavior-neutral: every existing
@@ -303,7 +304,7 @@ class WhisperService {
       throw new Error('Microphone permission denied');
     }
 
-    this.isTranscribing = true;
+    this.isTranscribing = true; liveWords.reset();
     const session = ++this.realtimeSession;
 
     // Create a promise that resolves when the native side fully finishes
@@ -382,7 +383,7 @@ class WhisperService {
 
         const { isCapturing, data, processTime, recordingTime } = evt;
 
-        if (isCapturing) {
+        if (isCapturing) { liveWords.note(cleanTranscription(data?.result || ''));
           // Live partial — surface immediately for the "listening…" preview.
           onResult({
             text: data?.result || '',
@@ -405,7 +406,7 @@ class WhisperService {
           });
           // A newer session may already be live: its state is not ours to clear.
           if (session === this.realtimeSession) {
-            this.isTranscribing = false;
+            this.isTranscribing = false; liveWords.reset();
             this.stopFn = null;
           }
           // Signal that native processing is complete - safe to release context
@@ -443,7 +444,7 @@ class WhisperService {
     } catch (error) {
       logger.error('[WhisperService] Error stopping transcription:', error);
     } finally {
-      this.isTranscribing = false;
+      this.isTranscribing = false; liveWords.reset();
       // Hand the audio session back to the single owner. Realtime STT set mode='record'
       // via ensureRecordingPermission on start; whisper.rn's audioSessionOnStopIos
       // restores the NATIVE session but leaves this owner's `mode` stuck at 'record', so
@@ -466,7 +467,7 @@ class WhisperService {
     // Discard the parallel fallback recording (B26/B28) if one is mid-flight — a cancelled/aborted
     // realtime session must not leave the file recorder capturing (B11-class leak).
     if (this.fallbackSeq !== undefined) audioRecorderService.cancelRecording(this.fallbackSeq);
-    this.isTranscribing = false;
+    this.isTranscribing = false; liveWords.reset();
     this.transcriptionFullyStopped = Promise.resolve();
   }
 

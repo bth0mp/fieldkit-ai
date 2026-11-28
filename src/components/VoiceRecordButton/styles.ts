@@ -181,4 +181,10 @@ export const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     color: colors.text,
     fontSize: 12,
   },
+  partialResultSettled: {
+    color: colors.text,
+  },
+  partialResultGuess: {
+    color: colors.textSecondary,
+  },
 });

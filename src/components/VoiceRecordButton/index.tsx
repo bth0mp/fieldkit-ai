@@ -1,7 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   Animated,
   PanResponder,
@@ -20,6 +19,7 @@ import ReanimatedAnimated, {
 import { useThemedStyles } from '../../theme';
 import { CustomAlert, showAlert, hideAlert, AlertState, initialAlertState } from '../CustomAlert';
 import { createStyles } from './styles';
+import { LivePreview } from './LivePreview';
 import { LoadingState, TranscribingState, UnavailableButton, DownloadingButton, ButtonIcon } from './states';
 import { deriveVoiceButtonState } from './derive';
 import { useWhisperStore } from '../../stores';
@@ -334,9 +334,7 @@ export const VoiceRecordButton: React.FC<VoiceRecordButtonProps> = ({
   return (
     <View style={styles.container}>
       {isRecording && partialResult && (
-        <View style={styles.partialResultContainer}>
-          <Text style={styles.partialResultText} numberOfLines={1}>{partialResult}</Text>
-        </View>
+        <LivePreview fallbackText={partialResult} />
       )}
       {isRecording && <ReanimatedAnimated.View style={[styles.rippleRing, rippleStyle]} />}
       <Animated.View
