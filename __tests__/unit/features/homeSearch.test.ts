@@ -1,4 +1,4 @@
-import { searchHome } from '../../../src/features/home/homeSearch';
+import { filterChats, searchHome } from '../../../src/features/home/homeSearch';
 import { QUICK_REFERENCE_CARDS } from '../../../src/features/quickReference/cards';
 import type { Conversation } from '../../../src/types';
 import type { GuideEntry } from '../../../src/features/guideLibrary/catalogue';
@@ -36,5 +36,24 @@ describe('searchHome', () => {
     expect(searchHome('kit', { ...sources, conversations: chats }).slice(0, 2).map(h => h.title)).toEqual(['Kit list', 'About a kit']);
     const many = Array.from({ length: 80 }, (_, i) => ({ id: `${i}`, title: `Kit ${i}` })) as Conversation[];
     expect(searchHome('kit', { ...sources, conversations: many })).toHaveLength(50);
+  });
+});
+
+describe('chat message text', () => {
+  const withMessage = {
+    id: 'c9', title: 'Trip notes', updatedAt: '2026-11-21T10:00:00Z',
+    messages: [{ id: 'm1', role: 'user', content: 'How tight does a tourniquet go?', timestamp: 1 }],
+  } as unknown as Conversation;
+
+  it('Home search ignores message text', () => {
+    expect(searchHome('tourniquet', { ...sources, conversations: [withMessage] })).toEqual([]);
+  });
+
+  it('filterChats finds a chat by a word in its messages, needs every word, and keeps all for blank text', () => {
+    const other = { ...withMessage, id: 'c8', title: 'Other', messages: [] } as unknown as Conversation;
+    expect(filterChats('tourniquet', [other, withMessage])).toEqual([withMessage]);
+    expect(filterChats('TRIP tourniquet', [withMessage])).toEqual([withMessage]);
+    expect(filterChats('trip zzz', [withMessage])).toEqual([]);
+    expect(filterChats('  ', [other, withMessage])).toEqual([other, withMessage]);
   });
 });

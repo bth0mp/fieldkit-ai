@@ -29,6 +29,8 @@ export interface ToolCall {
   id?: string;
   name: string;
   arguments: Record<string, any>;
+  /** Set when the model's arguments were not usable JSON; the loop sends the call back instead of running it. */
+  argumentsProblem?: string;
   context?: { projectId?: string };
 }
 

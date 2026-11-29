@@ -1,4 +1,4 @@
-import { chunkDocument } from '../../../../src/services/rag/chunking';
+import { chunkDocument, chunkPages } from '../../../../src/services/rag/chunking';
 
 describe('chunkDocument', () => {
   it('returns empty array for empty string', () => {
@@ -139,5 +139,39 @@ describe('chunkDocument', () => {
 
   it('returns empty array for null input', () => {
     expect(chunkDocument(null as any)).toEqual([]);
+  });
+});
+
+describe('chunkPages', () => {
+  const alpha = 'Alpha page text that is long enough to be a chunk of its own.';
+  const gamma = 'Gamma page text that is also long enough to be a chunk of its own.';
+
+  it('numbers chunks by their 1-based page and skips an empty page', () => {
+    const chunks = chunkPages([alpha, '', gamma]);
+    expect(chunks.map(c => c.page)).toEqual([1, 3]);
+    expect(chunks.map(c => c.content)).toEqual([alpha, gamma]);
+  });
+
+  it('never mixes two pages text in one chunk', () => {
+    const chunks = chunkPages([alpha, gamma]);
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0].content).not.toContain('Gamma');
+    expect(chunks[1].content).not.toContain('Alpha');
+  });
+
+  it('keeps positions consecutive across pages', () => {
+    const long = Array.from({ length: 6 }, (_, i) => `Paragraph ${i} ${'word '.repeat(30)}`).join('\n\n');
+    const chunks = chunkPages([long, alpha, long], { chunkSize: 200, overlap: 20 });
+    expect(chunks.length).toBeGreaterThan(3);
+    expect(chunks.map(c => c.position)).toEqual(chunks.map((_, i) => i));
+    expect(new Set(chunks.map(c => c.page))).toEqual(new Set([1, 2, 3]));
+  });
+
+  it('drops a page that holds only a page number', () => {
+    expect(chunkPages(['12', alpha]).map(c => c.page)).toEqual([2]);
+  });
+
+  it('returns nothing for no pages', () => {
+    expect(chunkPages([])).toEqual([]);
   });
 });

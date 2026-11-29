@@ -42,11 +42,19 @@ describe('RagDatabase', () => {
     it('opens the database and creates tables', async () => {
       await ragDatabase.ensureReady();
       expect(open).toHaveBeenCalledWith({ name: 'rag.db' });
-      // rag_documents, rag_chunks, rag_embeddings = 3 tables
-      expect(mockExecuteSync).toHaveBeenCalledTimes(3);
+      // rag_documents, rag_chunks, rag_embeddings = 3 tables, then the page column check and add
+      expect(mockExecuteSync).toHaveBeenCalledTimes(5);
       expect(mockExecuteSync.mock.calls[0][0]).toContain('rag_documents');
       expect(mockExecuteSync.mock.calls[1][0]).toContain('rag_chunks');
       expect(mockExecuteSync.mock.calls[2][0]).toContain('rag_embeddings');
+      expect(mockExecuteSync.mock.calls[3][0]).toBe('PRAGMA table_info(rag_chunks)');
+      expect(mockExecuteSync.mock.calls[4][0]).toBe('ALTER TABLE rag_chunks ADD COLUMN page INTEGER NULL');
+    });
+
+    it('does not add the page column when the table already has it', async () => {
+      mockExecuteSync.mockReturnValue({ rows: [{ name: 'id' }, { name: 'page' }], insertId: 0, rowsAffected: 0 });
+      await ragDatabase.ensureReady();
+      expect(mockExecuteSync).toHaveBeenCalledTimes(4);
     });
 
     it('does not re-initialize on second call', async () => {
@@ -78,7 +86,7 @@ describe('RagDatabase', () => {
 
       const chunks = [
         { content: 'chunk one', position: 0 },
-        { content: 'chunk two', position: 1 },
+        { content: 'chunk two', position: 1, page: 7 },
       ];
       const rowIds = ragDatabase.insertChunks(42, chunks);
       expect(rowIds).toEqual([10, 10]); // mock always returns 10
@@ -86,8 +94,8 @@ describe('RagDatabase', () => {
         (c: any[]) => typeof c[0] === 'string' && c[0].includes('INSERT INTO rag_chunks')
       );
       expect(chunkInserts).toHaveLength(2);
-      expect(chunkInserts[0][1]).toEqual(['chunk one', 42, 0]);
-      expect(chunkInserts[1][1]).toEqual(['chunk two', 42, 1]);
+      expect(chunkInserts[0][1]).toEqual(['chunk one', 42, 0, null]);
+      expect(chunkInserts[1][1]).toEqual(['chunk two', 42, 1, 7]);
     });
   });
 

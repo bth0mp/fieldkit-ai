@@ -16,6 +16,7 @@ import com.bth0mp.fieldkit.devicememory.DeviceMemoryPackage
 import com.bth0mp.fieldkit.speech.FieldkitSpeechPackage
 import com.bth0mp.fieldkit.calendar.FieldkitCalendarPackage
 import com.bth0mp.fieldkit.kiwix.FieldkitDocumentTreePackage
+import com.bth0mp.fieldkit.screen.FieldkitScreenPackage
 
 class MainApplication : Application(), ReactApplication, Configuration.Provider {
 
@@ -36,6 +37,7 @@ class MainApplication : Application(), ReactApplication, Configuration.Provider 
           add(FieldkitSpeechPackage())
           add(FieldkitCalendarPackage())
           add(FieldkitDocumentTreePackage())
+          add(FieldkitScreenPackage())
         },
     )
   }

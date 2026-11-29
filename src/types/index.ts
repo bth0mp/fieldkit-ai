@@ -168,6 +168,7 @@ export interface MediaAttachment {
   height?: number;
   fileName?: string;
   textContent?: string; // documents: extracted text
+  pages?: string[]; // PDFs read page by page: the text of each page, in order
   fileSize?: number; // documents: file size in bytes
   audioFormat?: 'wav' | 'mp3'; // audio attachments: format for model input
   audioDurationSeconds?: number; // audio attachments: recorded duration in seconds
@@ -241,6 +242,10 @@ export interface Message {
   audioPath?: string;
   waveformData?: number[];
   audioDurationSeconds?: number;
+  /** The documents and pages the project knowledge base gave this reply (set when the reply is saved). */
+  sources?: Array<{ docId: number; name: string; pages: number[] }>;
+  /** Set when the knowledge base was searched and nothing matched; names what the project holds. */
+  noSourceMatch?: 'guides' | 'documents';
 }
 
 export interface Conversation {

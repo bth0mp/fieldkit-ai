@@ -61,7 +61,7 @@ describe('deleting a chat deletes its images (rendered)', () => {
     expect(await t.boundary.diffusion.hasImage('img-on-disk')).toBe(true);
 
     t.rtl.fireEvent.press(home.getByTestId('delete-conversation-button'));
-    expect(home.getByText(`Delete "${TITLE}"? This will also delete all images generated in this chat.`)).toBeTruthy();
+    expect(home.getByText(`Delete "${TITLE}"? This will also delete the images, voice notes and attachments in this chat.`)).toBeTruthy();
     t.rtl.fireEvent.press(home.getByText('Delete'));
 
     await t.rtl.waitFor(() => { expect(home.queryByText(TITLE)).toBeNull(); });

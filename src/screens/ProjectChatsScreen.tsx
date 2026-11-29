@@ -12,6 +12,11 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
 import Icon from 'react-native-vector-icons/Feather';
 import { Button } from '../components/Button';
+import { SearchField } from '../components/SearchField';
+import { ChatSelectionHeader } from '../components/ChatSelectionHeader';
+import { useChatSelection } from '../hooks/useChatSelection';
+import { useConfirmDeleteChats } from '../hooks/useConfirmDeleteChats';
+import { filterChats } from '../features/home/homeSearch';
 import { CustomAlert, showAlert, hideAlert, AlertState, initialAlertState } from '../components/CustomAlert';
 import { useTheme, useThemedStyles } from '../theme';
 import type { ThemeColors, ThemeShadows } from '../theme';
@@ -165,6 +170,8 @@ export const ProjectChatsScreen: React.FC = () => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [alertState, setAlertState] = useState<AlertState>(initialAlertState);
+  const [typed, setTyped] = useState('');
+  const confirmDeleteChats = useConfirmDeleteChats(setAlertState);
 
   const { getProject } = useProjectStore();
   const { conversations, setActiveConversation, createConversation } = useChatStore();
@@ -178,7 +185,14 @@ export const ProjectChatsScreen: React.FC = () => {
     .filter((c) => c.projectId === projectId)
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 
+  const shownChats = filterChats(typed, projectChats);
+  const selection = useChatSelection(shownChats.map(c => c.id));
+
   const handleChatPress = (conversation: Conversation) => {
+    if (selection.selecting) {
+      selection.toggle(conversation.id);
+      return;
+    }
     setActiveConversation(conversation.id);
     navigation.navigate('Chat', { conversationId: conversation.id });
   };
@@ -226,18 +240,22 @@ export const ProjectChatsScreen: React.FC = () => {
     </TouchableOpacity>
   );
 
-  const renderChat = ({ item }: { item: Conversation }) => {
+  const renderChat = ({ item, index }: { item: Conversation; index: number }) => {
     const lastMessage = item.messages[item.messages.length - 1];
+    const picked = selection.selected.has(item.id);
 
     return (
       <Swipeable
-        renderRightActions={() => renderChatRightActions(item)}
+        renderRightActions={selection.selecting ? undefined : () => renderChatRightActions(item)}
         overshootRight={false}
         containerStyle={styles.swipeableContainer}
       >
         <TouchableOpacity
           style={styles.chatItem}
           onPress={() => handleChatPress(item)}
+          onLongPress={() => { if (!selection.selecting) selection.start(item.id); }}
+          accessibilityState={selection.selecting ? { selected: picked } : undefined}
+          testID={`conversation-item-${index}`}
         >
           <View style={styles.chatIcon}>
             <Icon name="message-circle" size={14} color={colors.textMuted} />
@@ -255,7 +273,9 @@ export const ProjectChatsScreen: React.FC = () => {
               </Text>
             )}
           </View>
-          <Icon name="chevron-right" size={16} color={colors.textMuted} />
+          {selection.selecting
+            ? <Icon name={picked ? 'check-circle' : 'circle'} size={18} color={picked ? colors.primary : colors.textMuted} />
+            : <Icon name="chevron-right" size={16} color={colors.textMuted} />}
         </TouchableOpacity>
       </Swipeable>
     );
@@ -263,6 +283,14 @@ export const ProjectChatsScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']} testID="project-chats-screen">
+      {selection.selecting ? (
+        <ChatSelectionHeader
+          count={selection.selected.size}
+          onClose={selection.clear}
+          onAll={() => selection.all(shownChats.map(c => c.id))}
+          onDelete={() => confirmDeleteChats([...selection.selected], selection.clear)}
+        />
+      ) : (
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Icon name="arrow-left" size={20} color={colors.text} />
@@ -276,6 +304,11 @@ export const ProjectChatsScreen: React.FC = () => {
           <Icon name="plus" size={20} color={colors.primary} />
         </TouchableOpacity>
       </View>
+      )}
+
+      {projectChats.length > 0 && (
+        <SearchField value={typed} onChangeText={setTyped} placeholder="Search chats" testID="project-chats-search-input" />
+      )}
 
       {projectChats.length === 0 ? (
         <View style={styles.emptyState}>
@@ -297,10 +330,14 @@ export const ProjectChatsScreen: React.FC = () => {
             />
           )}
         </View>
+      ) : shownChats.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyText} testID="project-chats-search-empty">No chats match</Text>
+        </View>
       ) : (
         <FlatList
           {...LIST_CLIPPING_PROPS}
-          data={projectChats}
+          data={shownChats}
           renderItem={renderChat}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}

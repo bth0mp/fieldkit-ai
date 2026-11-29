@@ -381,14 +381,24 @@ class LiteRTService {
       this.emitter!.addListener(EVENT_TOOL_CALL, async (json: string) => {
         logger.log(TAG, `sendMessage — tool call received: ${json.substring(0, 200)}`);
         logger.log(`[WIRE-LITERT-TOOL] ${json}`); // [WIRE] full untruncated raw litert tool_call json from-device
+        let call: { id: string; name: string; arguments?: unknown }; // a string from some natives; the handler reads either
         try {
-          const { id, name, arguments: args } = JSON.parse(json) as {
-            id: string;
-            name: string;
-            arguments: Record<string, unknown>;
-          };
+          call = JSON.parse(json) as typeof call;
+        } catch (e) {
+          logger.log(TAG, `sendMessage — tool call envelope not valid JSON: ${String(e)}`);
+          // The native side waits for an answer to every call: an envelope that will not parse is answered from
+          // the id and name read out of the text, so the turn goes on and the model can try again.
+          const id = (/"id"\s*:\s*"([^"]+)"/).exec(json)?.[1];
+          const name = (/"name"\s*:\s*"([^"]+)"/).exec(json)?.[1] ?? 'the tool';
+          if (id) {
+            await LiteRTModule.respondToToolCall(id, `Arguments for ${name} were not valid JSON. Call ${name} again with valid JSON arguments.`).catch(() => { /* nothing more to do */ });
+          }
+          return;
+        }
+        try {
+          const { id, name, arguments: args } = call;
           const handler = this.currentToolCallHandler;
-          const result = handler ? await handler(name, args) : 'Tool unavailable during this operation. Please respond directly without using tools.';
+          const result = handler ? await handler(name, args as Record<string, unknown>) : 'Tool unavailable during this operation. Please respond directly without using tools.';
           logger.log(TAG, `sendMessage — responding to tool call id=${id} name=${name} resultLen=${result.length}`);
           await LiteRTModule.respondToToolCall(id, result);
         } catch (e) {

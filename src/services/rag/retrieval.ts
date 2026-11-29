@@ -15,25 +15,51 @@ function stripAngleBracketTags(text: string): string {
   return result;
 }
 
+/** Where a chunk sits in its file: the page when it is known, else its part number. */
+export function chunkLabel(chunk: RagSearchResult): string {
+  return chunk.page == null ? `part ${chunk.position + 1}` : `page ${chunk.page}`;
+}
+
+/**
+ * A chunk scores at least this against the question (cosine, 0 to 1) to count as a match; passages below it are
+ * not injected and not cited.
+ */
+// Calibrated on the bundled first-aid guide with MiniLM: ten first-aid questions scored 0.589 to 0.797 at best,
+// ten unrelated ones 0.287 at most. ponytail: one guide and one model; re-measure when the embedding model changes.
+export const MIN_RELEVANCE = 0.4;
+
 interface SearchResult {
   chunks: RagSearchResult[];
   truncated: boolean;
+  /** True when the chunks were ranked and scored by meaning; false for the unscored first-chunks fallback. */
+  semantic?: boolean;
+  /** True when a semantic search ran over embedded chunks and every passage scored below MIN_RELEVANCE. */
+  missed?: boolean;
+}
+
+interface Searched {
+  chunks: RagSearchResult[];
+  /** The chunks were ranked by meaning; false for the first-chunks fallback. */
+  semantic: boolean;
 }
 
 class RetrievalService {
   async search(projectId: string, query: string, topK: number = 5): Promise<SearchResult> {
-    const chunks = await this.searchSemantic(projectId, query, topK);
-    return { chunks, truncated: false };
+    const { chunks, semantic } = await this.searchSemantic(projectId, query, topK);
+    if (!semantic) return { chunks, truncated: false, semantic: false };
+    const relevant = chunks.filter(c => c.score >= MIN_RELEVANCE);
+    return { chunks: relevant, truncated: false, semantic: true, missed: relevant.length === 0 };
   }
 
-  private async searchSemantic(projectId: string, query: string, topK: number): Promise<RagSearchResult[]> {
-    if (!query.trim()) return [];
+  private async searchSemantic(projectId: string, query: string, topK: number): Promise<Searched> {
+    const fallback = (): Searched => ({ chunks: ragDatabase.getChunksByProject(projectId, topK), semantic: false });
+    if (!query.trim()) return { chunks: [], semantic: false };
 
     const stored = ragDatabase.getEmbeddingsByProject(projectId);
     if (stored.length === 0) {
       // Fallback: return first chunks if no embeddings exist yet
       logger.log('[Retrieval] No embeddings found, returning first chunks as fallback');
-      return ragDatabase.getChunksByProject(projectId, topK);
+      return fallback();
     }
 
     if (!embeddingService.isLoaded()) {
@@ -41,7 +67,7 @@ class RetrievalService {
         await embeddingService.load();
       } catch (err) {
         logger.error('[Retrieval] Failed to load embedding model, falling back', err);
-        return ragDatabase.getChunksByProject(projectId, topK);
+        return fallback();
       }
     }
 
@@ -50,7 +76,7 @@ class RetrievalService {
       queryVec = await embeddingService.embed(query);
     } catch (err) {
       logger.error('[Retrieval] Failed to embed query, falling back', err);
-      return ragDatabase.getChunksByProject(projectId, topK);
+      return fallback();
     }
 
     const scored = stored.map(entry => ({
@@ -58,11 +84,12 @@ class RetrievalService {
       name: entry.name,
       content: entry.content,
       position: entry.position,
+      page: entry.page,
       score: cosineSimilarity(queryVec, entry.embedding),
     }));
 
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, topK);
+    return { chunks: scored.slice(0, topK), semantic: true };
   }
 
   formatForPrompt(result: SearchResult): string {
@@ -72,7 +99,7 @@ class RetrievalService {
       // Sanitize content to prevent prompt injection from user-uploaded documents
       const safeName = chunk.name.replaceAll(/[<>]/g, '');
       const safeContent = stripAngleBracketTags(chunk.content);
-      return `[Source: ${safeName} (part ${chunk.position + 1})]\n${safeContent}`;
+      return `[Source: ${safeName} (${chunkLabel(chunk)})]\n${safeContent}`;
     });
 
     return `<knowledge_base>\nThe following excerpts are from the user's project knowledge base. Use them to inform your response when relevant.\n\n${sections.join('\n\n---\n\n')}\n</knowledge_base>`;
@@ -100,7 +127,7 @@ class RetrievalService {
       fittingChunks.push(chunk);
     }
 
-    return { chunks: fittingChunks, truncated };
+    return { chunks: fittingChunks, truncated, semantic: result.semantic, missed: result.missed };
   }
 }
 

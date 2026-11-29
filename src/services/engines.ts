@@ -1,4 +1,5 @@
 import { useAppStore, useRemoteServerStore } from '../stores';
+import { localContextTokens, remoteContextTokens } from './contextWindow';
 import { llmService } from './llm';
 import { liteRTService } from './litert';
 import { providerRegistry } from './providers';
@@ -243,6 +244,26 @@ export function getActiveEngineService(): typeof llmService | typeof liteRTServi
   const model = downloadedModels.find(m => m.id === activeModelId);
   if (!model) return null;
   return model.engine === 'litert' ? liteRTService : llmService;
+}
+
+/**
+ * The context the loaded LiteRT engine holds, when LiteRT is the active text engine; otherwise undefined.
+ * Native clamps the requested budget to free RAM, so the context setting can be far larger than this.
+ */
+function activeLiteRTContextTokens(): number | undefined {
+  if (isRemoteTextModelActive()) return undefined;
+  if (getActiveEngineService() !== liteRTService || !liteRTService.isModelLoaded()) return undefined;
+  return liteRTService.getContextUsage().max;
+}
+
+/**
+ * The context window the active text model really has, in tokens: what LiteRT loaded; for a remote
+ * server, what that server reports for the model (LM Studio, Ollama, llama-server); otherwise llama.cpp's
+ * setting. Compaction budgets against this one number, so a 32K model on a computer is not compacted as
+ * if it were a 4K model on the phone.
+ */
+export function activeContextTokens(): number {
+  return activeLiteRTContextTokens() ?? (isRemoteTextModelActive() ? remoteContextTokens() : localContextTokens());
 }
 
 /**

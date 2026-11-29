@@ -18,6 +18,8 @@ export interface RagSearchResult {
   name: string;
   content: string;
   position: number;
+  /** 1-based page of the source PDF; null for other files and for guides taught before pages were kept. */
+  page: number | null;
   score: number;
 }
 
@@ -27,6 +29,7 @@ interface StoredEmbedding {
   name: string;
   content: string;
   position: number;
+  page: number | null;
   embedding: number[];
 }
 
@@ -68,10 +71,19 @@ class RagDatabase {
           FOREIGN KEY (doc_id) REFERENCES rag_documents(id)
         )`
       );
+      this.ensurePageColumn(this.db);
       this.ready = true;
     } catch (error) {
       logger.error('[RagDB] Failed to initialize:', error);
       throw error;
+    }
+  }
+
+  /** Databases made before pages were kept have no page column; add it once. Old rows keep a null page. */
+  private ensurePageColumn(db: DB): void {
+    const columns = (db.executeSync('PRAGMA table_info(rag_chunks)').rows ?? []) as unknown as { name: string }[];
+    if (!columns.some(c => c.name === 'page')) {
+      db.executeSync('ALTER TABLE rag_chunks ADD COLUMN page INTEGER NULL');
     }
   }
 
@@ -97,8 +109,8 @@ class RagDatabase {
     try {
       for (const chunk of chunks) {
         const result = db.executeSync(
-          'INSERT INTO rag_chunks (content, doc_id, position) VALUES (?, ?, ?)',
-          [chunk.content, docId, chunk.position]
+          'INSERT INTO rag_chunks (content, doc_id, position, page) VALUES (?, ?, ?, ?)',
+          [chunk.content, docId, chunk.position, chunk.page ?? null]
         );
         if (result.insertId == null) throw new Error(`Failed to insert chunk at position ${chunk.position}`);
         rowIds.push(result.insertId);
@@ -141,7 +153,7 @@ class RagDatabase {
   getEmbeddingsByProject(projectId: string): StoredEmbedding[] {
     const db = this.getDb();
     const result = db.executeSync(
-      `SELECT e.chunk_rowid, e.doc_id, d.name, c.content, c.position, e.embedding
+      `SELECT e.chunk_rowid, e.doc_id, d.name, c.content, c.position, c.page, e.embedding
        FROM rag_embeddings e
        JOIN rag_chunks c ON e.chunk_rowid = c.id
        JOIN rag_documents d ON e.doc_id = d.id
@@ -164,13 +176,13 @@ class RagDatabase {
     return rows.length > 0 && rows[0].count > 0;
   }
 
-  getChunksByDocument(docId: number): { id: number; content: string; position: number }[] {
+  getChunksByDocument(docId: number): { id: number; content: string; position: number; page: number | null }[] {
     const db = this.getDb();
     const result = db.executeSync(
-      'SELECT id, content, position FROM rag_chunks WHERE doc_id = ? ORDER BY position',
+      'SELECT id, content, position, page FROM rag_chunks WHERE doc_id = ? ORDER BY position',
       [docId]
     );
-    return (result.rows ?? []) as unknown as { id: number; content: string; position: number }[];
+    return (result.rows ?? []) as unknown as { id: number; content: string; position: number; page: number | null }[];
   }
 
   deleteDocument(docId: number): void {
@@ -189,6 +201,14 @@ class RagDatabase {
     return (result.rows ?? []) as unknown as RagDocument[];
   }
 
+  getDocument(docId: number): RagDocument | undefined {
+    const result = this.getDb().executeSync(
+      'SELECT id, project_id, name, path, size, created_at, enabled FROM rag_documents WHERE id = ?',
+      [docId]
+    );
+    return (result.rows?.[0] ?? undefined) as unknown as RagDocument | undefined;
+  }
+
   /** Files a document under another project; its chunks and embeddings hang off the document id and come along. */
   moveDocument(docId: number, projectId: string): void {
     const db = this.getDb();
@@ -203,7 +223,7 @@ class RagDatabase {
   getChunksByProject(projectId: string, topK: number = 5): RagSearchResult[] {
     const db = this.getDb();
     const result = db.executeSync(
-      `SELECT c.doc_id, d.name, c.content, c.position, 0 as score
+      `SELECT c.doc_id, d.name, c.content, c.position, c.page, 0 as score
        FROM rag_chunks c JOIN rag_documents d ON c.doc_id = d.id
        WHERE d.project_id = ? AND d.enabled = 1
        ORDER BY c.position LIMIT ?`,

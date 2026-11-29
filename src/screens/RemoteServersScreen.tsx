@@ -22,6 +22,7 @@ import { RemoteServerModal } from '../components/RemoteServerModal';
 import { RootStackParamList } from '../navigation/types';
 import { remoteServerManager } from '../services/remoteServerManager';
 import { discoverLANServers } from '../services/networkDiscovery';
+import { isOnLocalNetwork } from '../utils/network';
 import { CustomAlert, AlertState, initialAlertState, showAlert } from '../components/CustomAlert';
 import { createStyles } from './RemoteServersScreen.styles';
 
@@ -68,9 +69,12 @@ export const RemoteServersScreen: React.FC = () => {
     try {
       const discovered = await discoverLANServers();
       if (discovered.length === 0) {
+        const onWifi = await isOnLocalNetwork();
         setAlertState(showAlert(
           'No Servers Found',
-          'No LLM servers were found on your local network. Start Ollama, LM Studio or another OpenAI-compatible server on a computer on the same WiFi, or add it manually.',
+          onWifi
+            ? 'No LLM servers were found on your local network. Start Ollama, LM Studio or another OpenAI-compatible server on a computer on the same WiFi, or add it manually.'
+            : "This phone isn't on Wi-Fi, so there was no network to scan. Join a Wi-Fi network and scan again.",
           [{ text: 'Dismiss', style: 'cancel' }],
         ));
         return;

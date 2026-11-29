@@ -808,6 +808,7 @@ describe('ModelSettingsScreen', () => {
           liteRTTemperature: undefined as any,
           liteRTTopP: undefined as any,
           liteRTMaxTokens: undefined as any,
+          fieldMode: false,
         },
       });
 

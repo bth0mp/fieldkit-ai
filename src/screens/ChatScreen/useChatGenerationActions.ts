@@ -2,22 +2,23 @@
 import { Dispatch, SetStateAction } from 'react';
 import { AlertState, showAlert, hideAlert } from '../../components';
 import { generationSession } from '../../services/generationSession';
+import { fieldModeService } from '../../services/fieldMode';
 import { APP_CONFIG } from '../../constants';
 import {
   llmService, intentClassifier, generationService, imageGenerationService,
   ImageGenerationState, buildToolSystemPromptHint,
-  contextCompactionService, ragService, retrievalService,
+  contextCompactionService, ragService,
 } from '../../services';
 import { offeredToolIdsForTurn } from '../../services/tools/toolOffering';
+import { isKnowledgeBaseFind } from '../../services/tools/handlers';
 import { isPrivateDataRemoteError } from '../../services/privateDataGuard';
-import { invalidateActiveConversation, activeLocalTextCapabilities, wantsLeadingThinkToken, localModelAcceptsImages } from '../../services/engines';
+import { invalidateActiveConversation, activeLocalTextCapabilities, wantsLeadingThinkToken, localModelAcceptsImages, activeContextTokens } from '../../services/engines';
 import { needsVisionRepair } from '../../utils/visionRepair';
 import { ensureDefaultClassifier } from '../../services/classifierProvisioning';
 import { abortPreload } from '../../services/modelPreloader';
 import { stopReply } from '../../services/stopReply';
 import { modelResidencyManager } from '../../services/modelResidency';
 import { reportModelFailure } from '../../services/modelFailureHandler';
-import { embeddingService } from '../../services/rag/embedding';
 import { kiwixService } from '../../services/kiwix/kiwixService';
 import { useChatStore, useProjectStore, useRemoteServerStore, useAppStore } from '../../stores';
 import { callHook, HOOKS } from '../../bootstrap/hookRegistry';
@@ -275,6 +276,8 @@ export async function handleImageGenerationFn(
   if (!deps.activeImageModel) { deps.setAlertState(showAlert('Error', 'No image model loaded.')); return; }
   // Keep attachments (e.g. a voice note) so the user message renders as a voice note.
   if (!skipUserMessage) { deps.addMessage(conversationId, { role: 'user', content: prompt, attachments }); }
+  // Field mode turns images off: the person's message stays in the chat, and the alert says why and offers the way out.
+  if (fieldModeService.isOn()) { deps.setAlertState(fieldModeService.imageOffAlert()); return; }
   // Do NOT thread steps/guidanceScale from deps.settings — that is a React render snapshot, one
   // change stale (the off-by-one the user hit: change steps → next gen still used the old value).
   // The service reads imageSteps/imageGuidanceScale FRESH from useAppStore.getState() at gen time,
@@ -316,7 +319,7 @@ async function generateWithCompactionRetry(
     await llmService.stopGeneration().catch(() => { });
     const conversation = useChatStore.getState().conversations.find(c => c.id === opts.id);
     const previousSummary = conversation?.compactionSummary;
-    const compacted = await contextCompactionService.compact({ conversationId: opts.id, systemPrompt: opts.prompt, allMessages: opts.messages, previousSummary }).catch(async () => {
+    const compacted = await contextCompactionService.compact({ conversationId: opts.id, systemPrompt: opts.prompt, allMessages: opts.messages, previousSummary, contextLength: activeContextTokens() }).catch(async () => {
       await llmService.clearKVCache(true).catch(() => { });
       const recent = opts.messages.filter(m => m.role !== 'system').slice(-FALLBACK_RECENT_MESSAGE_COUNT);
       return [{ id: 'system', role: 'system', content: opts.prompt, timestamp: 0 } as Message, ...recent];
@@ -325,30 +328,44 @@ async function generateWithCompactionRetry(
   }
   return turnInterrupted;
 }
-async function injectRagContext(projectId: string | undefined, query: string, prompt: string): Promise<string> {
-  if (!projectId) return prompt;
+/** What the project's knowledge base gave one turn, for the reply to carry. */
+type TurnSources = Pick<Message, 'sources' | 'noSourceMatch'>;
+
+async function injectRagContext(projectId: string | undefined, query: string, prompt: string): Promise<{ prompt: string; found: TurnSources }> {
+  const none: TurnSources = {};
+  if (!projectId) return { prompt, found: none };
   try {
-    const docs = await ragService.getDocumentsByProject(projectId);
-    const enabledDocs = docs.filter((d: import('../../services/rag').RagDocument) => d.enabled);
     const kiwix = kiwixService.promptListing(projectId);
     const kiwixPrompt = kiwix ? `\n\n${kiwix}` : '';
-    if (enabledDocs.length === 0) return prompt + kiwixPrompt;
-    // Warm up embedding model in background (non-blocking)
-    if (!embeddingService.isLoaded()) {
-      embeddingService.load().catch(err => logger.error('[RAG] Embedding warmup failed', err));
-    }
-    const docList = enabledDocs.map((d: import('../../services/rag').RagDocument) => `- ${d.name}`).join('\n');
-    let kbPrompt = `\n\nYou have a knowledge base with these documents:\n${docList}`;
-    kbPrompt += '\nUse the search_knowledge_base tool to look up specific information from these documents.';
-    const r = await ragService.searchProject(projectId, query);
-    if (r.chunks.length > 0) {
-      kbPrompt += `\n\n${retrievalService.formatForPrompt(r)}`;
-    }
-    return prompt + kbPrompt + kiwixPrompt;
+    const { promptText, sources, noMatch } = await ragService.contextForTurn(projectId, query);
+    const found: TurnSources = { ...(sources.length > 0 && { sources }), ...(noMatch && { noSourceMatch: noMatch }) };
+    return { prompt: prompt + promptText + kiwixPrompt, found };
   } catch (err) {
     logger.error('[RAG] Context injection failed', err);
   }
-  return prompt;
+  return { prompt, found: none };
+}
+/** The id of the newest user message in the chat: the turn that is about to be answered. */
+function lastUserMessageId(conversation: Conversation | undefined): string | undefined {
+  return [...(conversation?.messages ?? [])].reverse().find(m => m.role === 'user')?.id;
+}
+/**
+ * Put the turn's sources, or its nothing-matched note, on the turn's own reply: the last assistant answer after
+ * `userMessageId` and before any later user message (a queued one may already be in the chat). The
+ * nothing-matched note is dropped when the model's own knowledge-base search in this turn found something.
+ */
+function attachTurnSources(conversationId: string, found: TurnSources, userMessageId: string | undefined): void {
+  if (!found.sources && !found.noSourceMatch) return;
+  const messages = useChatStore.getState().conversations.find(c => c.id === conversationId)?.messages ?? [];
+  const after = messages.slice(userMessageId ? messages.findIndex(m => m.id === userMessageId) + 1 : 0);
+  const next = after.findIndex(m => m.role === 'user');
+  const turn = next < 0 ? after : after.slice(0, next);
+  const reply = [...turn].reverse().find(m => m.role === 'assistant' && !m.toolCalls);
+  if (!reply) return;
+  const toolFound = turn.some(m => m.role === 'tool' && isKnowledgeBaseFind(m.toolName, m.content));
+  const attach: TurnSources = toolFound ? { sources: found.sources } : found;
+  if (!attach.sources && !attach.noSourceMatch) return;
+  useChatStore.getState().updateMessageSources(conversationId, reply.id, attach);
 }
 /** Gemma 4 E2B/E4B need <|think|> prepended to activate thinking mode — both llama.cpp and LiteRT.
  *  The engine-specific decision lives in engines.wantsLeadingThinkToken (the seam), not here. */
@@ -404,7 +421,8 @@ async function runTextTurn(deps: GenerationDeps, call: StartGenerationCall): Pro
   }
   const conversation = useChatStore.getState().conversations.find(c => c.id === targetConversationId);
   const { enabledTools, hintToolIds, rawPrompt, localToolSupport } = resolveToolsAndPrompt(deps, conversation, messageText);
-  const basePrompt = await injectRagContext(conversation?.projectId, messageText, rawPrompt);
+  const turnUserId = lastUserMessageId(conversation);
+  const { prompt: basePrompt, found } = await injectRagContext(conversation?.projectId, messageText, rawPrompt);
 
   const isRemote = !!useRemoteServerStore.getState().activeRemoteTextModelId;
   const activeTools = enabledTools;
@@ -425,6 +443,7 @@ async function runTextTurn(deps: GenerationDeps, call: StartGenerationCall): Pro
   await prepareContext(setDebugInfo, systemPrompt, messagesForContext);
   try {
     turnStopped = await generateWithCompactionRetry({ id: targetConversationId, prompt: systemPrompt, messages: messagesForContext }, activeTools, conversation?.projectId);
+    attachTurnSources(targetConversationId, found, turnUserId);
   } catch (error: any) {
     if (isPrivateDataRemoteError(error)) { showPrivateDataNotice(deps, conversation); generationSession.end('error'); return; }
     const msg = error?.message || error?.toString?.() || 'Failed to generate response';
@@ -515,12 +534,15 @@ async function dispatchResolvedTurn(
     conversationId: string;
     /** True on resend: the user message already exists in history, so the image path must not re-add it. */
     imageSkipsUserMessage: boolean;
+    /** The person chose an image (image mode forced, or a replayed image turn), as opposed to the app guessing it. */
+    imageRequested: boolean;
     /** Called when the text route needs a text model (image-only device) but none could be provisioned —
      *  send stashes a pending message here; resend just bails. Return value is ignored (the turn is handled). */
     onTextModelUnavailable: () => void;
   },
 ): Promise<ResolvedDispatch> {
-  const shouldGenerateImage = kind === 'image';
+  // Field mode: an image the app only guessed at is answered as text; a chosen image gets the Field mode alert.
+  const shouldGenerateImage = kind === 'image' && !(fieldModeService.isOn() && !opts.imageRequested);
   if (shouldGenerateImage && deps.activeImageModel) {
     logger.log('[ROUTE-SM] dispatch → IMAGE pipeline');
     await handleImageGenerationFn(deps, { prompt: opts.text, conversationId: opts.conversationId, attachments: opts.attachments, skipUserMessage: opts.imageSkipsUserMessage });
@@ -570,7 +592,7 @@ async function dispatchTurn(
   const kind = await resolveTurnKind(deps, { text: messageTextForRoute, forceImageMode: imageMode === 'force', imageEnabled: imageMode !== 'disabled' });
   // ONE post-decision dispatch seam, shared with resend (image-model guard + text-provision path).
   const result = await dispatchResolvedTurn(deps, kind, {
-    text, attachments, conversationId, imageSkipsUserMessage: false,
+    text, attachments, conversationId, imageSkipsUserMessage: false, imageRequested: imageMode === 'force',
     onTextModelUnavailable: () => { deps.setPendingMessage?.({ text, attachments, conversationId, imageMode }); },
   });
   if (result.handled) return;
@@ -644,7 +666,7 @@ async function regenerateTurn(deps: GenerationDeps, call: RegenerateCall): Promi
   // message already exists in history on resend.
   const result = await dispatchResolvedTurn(deps, kind, {
     text: userMessage.content, attachments: userMessage.attachments, conversationId: targetConversationId,
-    imageSkipsUserMessage: true,
+    imageSkipsUserMessage: true, imageRequested: true,
     onTextModelUnavailable: () => { deps.setPendingMessage?.({ text: userMessage.content, attachments: userMessage.attachments, conversationId: targetConversationId }); },
   });
   if (result.handled) return;
@@ -666,7 +688,7 @@ async function regenerateTurn(deps: GenerationDeps, call: RegenerateCall): Promi
   const { enabledTools, hintToolIds, rawPrompt, localToolSupport } = resolveToolsAndPrompt(deps, conversation, messageText);
   const isRemote = !!useRemoteServerStore.getState().activeRemoteTextModelId;
   const activeTools = enabledTools;
-  const basePrompt = await injectRagContext(conversation?.projectId, messageText, rawPrompt);
+  const { prompt: basePrompt, found } = await injectRagContext(conversation?.projectId, messageText, rawPrompt);
   const useTextHint = !isRemote && !localToolSupport && hintToolIds.length > 0;
   const systemPrompt = applyGemma4ThinkToken(
     useTextHint
@@ -678,6 +700,7 @@ async function regenerateTurn(deps: GenerationDeps, call: RegenerateCall): Promi
   const { prefix, filtered } = applyCompactionPrefix(conversation, systemPrompt, messagesUpToUser);
   try {
     await generateWithCompactionRetry({ id: targetConversationId, prompt: systemPrompt, messages: [...prefix, ...filtered] }, activeTools, conversation?.projectId);
+    attachTurnSources(targetConversationId, found, userMessage.id);
   } catch (error: any) {
     if (isPrivateDataRemoteError(error)) { showPrivateDataNotice(deps, conversation); generationSession.end('error'); return; }
     const msg = error?.message || 'Failed to generate response';

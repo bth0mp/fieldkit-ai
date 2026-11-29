@@ -19,6 +19,8 @@ import { AnimatedListItem } from '../components/AnimatedListItem';
 import { DebugLogsScreen } from '../components/DebugLogsScreen';
 import { HomePlaceSheet } from '../components/HomePlaceSheet';
 import { useHomePlaceStore } from '../features/home/homePlace';
+import { SegmentedRow } from '../components/settings/textGenAdvancedSections';
+import { fieldModeService } from '../services/fieldMode';
 import { useFocusTrigger } from '../hooks/useFocusTrigger';
 import { useTheme, useThemedStyles } from '../theme';
 import type { ThemeColors, ThemeShadows } from '../theme';
@@ -52,6 +54,7 @@ export const SettingsScreen: React.FC = () => {
   const [showHomePlace, setShowHomePlace] = useState(false);
   const homePlace = useHomePlaceStore((s) => s.place);
   const deviceInfo = useAppStore((s) => s.deviceInfo);
+  const fieldMode = useAppStore((s) => s.settings.fieldMode === true);
 
   useEffect(() => {
     completeChecklistStep('exploredSettings');
@@ -195,6 +198,15 @@ export const SettingsScreen: React.FC = () => {
             ))}
           </View>
         </AttachStep>
+
+        <SegmentedRow<'off' | 'on'>
+          label="Field mode"
+          description="Saves battery. Shorter memory, no image generation. Applies the next time a model loads."
+          options={[{ id: 'off', label: 'Off' }, { id: 'on', label: 'On' }]}
+          current={fieldMode ? 'on' : 'off'}
+          onSelect={(id) => fieldModeService.set(id === 'on')}
+          testIdFor={(id) => `field-mode-${id}`}
+        />
 
         {/* Source and feedback */}
         <AnimatedEntry index={8} staggerMs={40} trigger={focusTrigger}>

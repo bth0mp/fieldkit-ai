@@ -17,6 +17,8 @@ export interface ChatMessageProps {
   animateEntry?: boolean;
   /** Extra element rendered at the end of the meta row (e.g. TTSButton) */
   metaExtra?: React.ReactNode;
+  /** Called with a cited document's id when its name under the reply is tapped. */
+  onOpenSource?: (docId: number) => void;
 }
 
 // ParsedContent is owned by the util that produces it (utils/messageContent). Re-exported here

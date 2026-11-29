@@ -12,6 +12,7 @@ import { createStyles } from './styles';
 import { MessageAttachments } from './components/MessageAttachments';
 import { MessageContent } from './components/MessageContent';
 import { GenerationMeta } from './components/GenerationMeta';
+import { MessageSources } from './components/MessageSources';
 import { ToolsSentCollapsible } from './components/ToolsSentCollapsible';
 import { MessageOverlays } from './components/MessageOverlays';
 import { MarkdownText } from '../MarkdownText';
@@ -255,6 +256,7 @@ interface MessageBubbleProps {
   showGenerationDetails: boolean;
   metaExtra?: React.ReactNode;
   onImagePress?: (uri: string) => void;
+  onOpenSource?: (docId: number) => void;
   onToggleThinking: () => void;
   onLongPress: () => void;
   onMenuOpen: () => void;
@@ -263,7 +265,7 @@ interface MessageBubbleProps {
 const MessageBubble: React.FC<MessageBubbleProps> = ({
   message, styles, colors, isUser, isStreaming, hasAttachments, bubbleStyle,
   parsedContent, showThinking, showActions, showGenerationDetails, metaExtra,
-  onImagePress, onToggleThinking, onLongPress, onMenuOpen,
+  onImagePress, onOpenSource, onToggleThinking, onLongPress, onMenuOpen,
 }) => (
   <TouchableOpacity
     testID={isUser ? 'user-message' : 'assistant-message'}
@@ -299,6 +301,8 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
     </View>
 
     <RoutedToolsRow message={message} isUser={isUser} isStreaming={isStreaming} styles={styles} colors={colors} />
+
+    {!isUser && !isStreaming && <MessageSources message={message} onOpenSource={onOpenSource} />}
 
     {!isUser && !isStreaming && message.generationMeta?.truncated && (
       <View testID="message-cutoff-indicator" style={styles.toolStatusRow}>
@@ -337,6 +341,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   showGenerationDetails = false,
   animateEntry = false,
   metaExtra,
+  onOpenSource,
 }) => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -443,6 +448,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       showGenerationDetails={showGenerationDetails}
       metaExtra={metaExtra}
       onImagePress={onImagePress}
+      onOpenSource={onOpenSource}
       onToggleThinking={() => setShowThinking(!showThinking)}
       onLongPress={handleLongPress}
       onMenuOpen={() => setShowActionMenu(true)}

@@ -59,6 +59,7 @@ jest.mock('../../../src/stores', () => ({
       setThemeMode: mockSetThemeMode,
       completeChecklistStep: mockCompleteChecklistStep,
       resetChecklist: mockResetChecklist,
+      settings: { fieldMode: false },
     };
     return selector ? selector(state) : state;
   }),

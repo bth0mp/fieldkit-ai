@@ -30,10 +30,12 @@ class PDFExtractorModule(reactContext: ReactApplicationContext) : ReactContextBa
         val charCount = textPage.textPageCountChars()
         if (charCount > 0) {
             val text = textPage.textPageGetText(0, charCount)
-            if (text != null) sb.append(text).append("\n\n")
+            if (text != null) sb.append(text)
         }
         textPage.close()
         page.close()
+        // A form feed ends every page, empty ones too, so the JS side can count pages.
+        sb.append("\u000C")
     }
 
     @ReactMethod

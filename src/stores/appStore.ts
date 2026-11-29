@@ -77,6 +77,8 @@ type AppSettings = {
   liteRTTemperature: number;
   liteRTTopP: number;
   liteRTMaxTokens: number;
+  /** Field mode: saves battery. Loads models with a shorter memory and turns image generation off. */
+  fieldMode: boolean;
 };
 
 type ThemeMode = 'system' | 'light' | 'dark';
@@ -204,6 +206,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   liteRTTemperature: 0.7,
   liteRTTopP: 0.9,
   liteRTMaxTokens: 4096,
+  fieldMode: false,
 };
 
 function migrateEnabledTools(merged: any): void {

@@ -85,7 +85,7 @@ describe('Field guides (rendered)', () => {
 
     // The model received the survival manual's passage, labelled with its guide.
     const sent = JSON.stringify(boundary.llama!.calls.completion.at(-1));
-    expect(sent).toContain('[Source: Survival (US Army ATP 3-50.21).pdf (part 1)]');
+    expect(sent).toContain('[Source: Survival (US Army ATP 3-50.21).pdf (page 1)]');
     expect(sent).toContain('pass the running end up through the loop');
   }, 30000);
 });

@@ -1,8 +1,9 @@
-import { ragDatabase } from './database';
-import { chunkDocument } from './chunking';
+import { ragDatabase, type RagSearchResult } from './database';
+import { chunkDocument, chunkPages } from './chunking';
 import { retrievalService } from './retrieval';
 import { embeddingService } from './embedding';
 import { documentService } from '../documentService';
+import { isLibraryProject } from '../../features/library/libraryProjectId';
 import logger from '../../utils/logger';
 
 ;
@@ -11,6 +12,26 @@ export type { RagDocument, RagSearchResult } from './database';
 export { chunkDocument } from './chunking';
 export { retrievalService } from './retrieval';
 ;
+
+interface SourceRef { docId: number; name: string; pages: number[] }
+
+/** What a turn took from the project's knowledge base: the prompt text, what it names as sources, and a miss. */
+interface TurnContext {
+  promptText: string;
+  sources: SourceRef[];
+  noMatch: 'guides' | 'documents' | null;
+}
+
+/** The chunks' documents in the order first seen, each with its pages sorted and without repeats. */
+function groupSources(chunks: RagSearchResult[]): SourceRef[] {
+  const byDoc = new Map<number, SourceRef>();
+  for (const c of chunks) {
+    const source = byDoc.get(c.doc_id) ?? { docId: c.doc_id, name: c.name, pages: [] };
+    if (c.page != null && !source.pages.includes(c.page)) source.pages.push(c.page);
+    byDoc.set(c.doc_id, source);
+  }
+  return [...byDoc.values()].map(s => ({ ...s, pages: s.pages.sort((a, b) => a - b) }));
+}
 
 interface IndexProgress {
   stage: 'extracting' | 'chunking' | 'indexing' | 'embedding' | 'done';
@@ -47,14 +68,15 @@ class RagService {
     const RAG_MAX_CHARS = 500_000;
     // The largest bundled guide (the ship's medical guide) extracts to ~820k characters.
     const BUNDLED_MAX_CHARS = 2_000_000;
+    const isPdf = fileName.toLowerCase().endsWith('.pdf');
     const attachment = await documentService.processDocumentFromPath(filePath, fileName, {
       maxChars: bundled ? BUNDLED_MAX_CHARS : RAG_MAX_CHARS,
       bundled,
+      ...(isPdf && { pages: true }),
     });
     if (!attachment?.textContent) {
       // A PDF that extracts to zero text is a scanned / image-only PDF (no text layer);
       // there is no on-device OCR, so name that cause instead of a generic failure (B-KB).
-      const isPdf = fileName.toLowerCase().endsWith('.pdf');
       throw new Error(
         isPdf
           ? 'This looks like a scanned PDF with no text layer, so there was no text to extract (OCR is not available).'
@@ -63,7 +85,8 @@ class RagService {
     }
 
     onProgress?.({ stage: 'chunking', message: 'Splitting into chunks...' });
-    const chunks = chunkDocument(attachment.textContent);
+    // A PDF arrives page by page, so each chunk can say which page it came from.
+    const chunks = attachment.pages ? chunkPages(attachment.pages) : chunkDocument(attachment.textContent);
     if (chunks.length === 0) {
       throw new Error('Document produced no indexable content');
     }
@@ -145,6 +168,11 @@ class RagService {
     return ragDatabase.hasEmbeddingsForDocument(docId);
   }
 
+  async getDocument(docId: number) {
+    await this.ensureReady();
+    return ragDatabase.getDocument(docId);
+  }
+
   async moveDocument(docId: number, projectId: string): Promise<void> {
     await this.ensureReady();
     ragDatabase.moveDocument(docId, projectId);
@@ -161,6 +189,32 @@ class RagService {
       return retrievalService.searchWithBudget({ projectId, query, contextLength });
     }
     return retrievalService.search(projectId, query);
+  }
+
+  /**
+   * The knowledge-base part of a project chat turn: the document listing, the excerpts that matched the question
+   * (or one line saying none did), and what to cite. A miss is reported only when a search by meaning really ran
+   * and every passage scored below MIN_RELEVANCE; only passages that were scored and cleared it are injected and cited. No documents, no embeddings yet and a failed search say nothing.
+   */
+  async contextForTurn(projectId: string, query: string): Promise<TurnContext> {
+    const docs = (await this.getDocumentsByProject(projectId)).filter(d => d.enabled);
+    if (docs.length === 0) return { promptText: '', sources: [], noMatch: null };
+    // Warm up the embedding model in the background (non-blocking).
+    if (!embeddingService.isLoaded()) {
+      embeddingService.load().catch(err => logger.error('[RAG] Embedding warmup failed', err));
+    }
+    const docList = docs.map(d => `- ${d.name}`).join('\n');
+    let promptText = `\n\nYou have a knowledge base with these documents:\n${docList}`;
+    promptText += '\nUse the search_knowledge_base tool to look up specific information from these documents.';
+    const result = await this.searchProject(projectId, query);
+    // Only scored passages are injected, so every excerpt the model sees is one the reply cites.
+    if (result.semantic && result.chunks.length > 0) {
+      return { promptText: `${promptText}\n\n${retrievalService.formatForPrompt(result)}`, sources: groupSources(result.chunks), noMatch: null };
+    }
+    if (!result.missed) return { promptText, sources: [], noMatch: null };
+    const noMatch = isLibraryProject(projectId) ? 'guides' : 'documents';
+    promptText += `\n\nNo passage in the knowledge base matched this question. If the answer depends on it, say you could not find it in the ${noMatch}.`;
+    return { promptText, sources: [], noMatch };
   }
 
   async deleteProjectDocuments(projectId: string): Promise<void> {

@@ -9,8 +9,9 @@ import { useDownloadStore } from '../stores/downloadStore';
 import { makeModelKey } from '../utils/modelKey';
 import { WHISPER_MODELS, cleanTranscription } from './whisperModels';
 import * as whisperModelFiles from './whisperModelFiles';
-import { settleDownloadRow } from './whisperDownloadRow';
+import { addQueuedDownloadRow, settleDownloadRow } from './whisperDownloadRow';
 import { appLockService } from './appLockService';
+import { liveWords } from './speech/liveWords';
 
 // Re-export the model catalog + transcription normalizer (moved to whisperModels.ts
 // to keep this file within the max-lines budget). Behavior-neutral: every existing
@@ -62,27 +63,7 @@ class WhisperService {
     // Content-Length once the download starts.
     const totalBytes = model.size * 1024 * 1024;
     const modelKey = makeModelKey(`whisper-${modelId}`, fileName);
-    // Publish a QUEUED row to the CANONICAL store IMMEDIATELY, before the (possibly
-    // slot-limited) native start — the same pattern text/image use (startModelDownload).
-    // Previously the store entry was only added AFTER a concurrency slot opened, so a
-    // queued STT download had no canonical entry and the Transcription tab fell back to
-    // the whisper store's progress=0 and rendered "0%" instead of "Queued". Every card
-    // now reads this one store, so queued looks identical across Text/Image/STT.
-    const QUEUED_PLACEHOLDER_ID = `queued:${modelKey}`;
-    useDownloadStore.getState().add({
-      modelKey,
-      downloadId: QUEUED_PLACEHOLDER_ID,
-      modelId: `whisper-${modelId}`,
-      fileName,
-      quantization: '',
-      modelType: 'stt',
-      status: 'pending',
-      bytesDownloaded: 0,
-      totalBytes,
-      combinedTotalBytes: totalBytes,
-      progress: 0,
-      createdAt: Date.now(),
-    });
+    addQueuedDownloadRow({ modelId, fileName, modelKey, totalBytes });
     const owner = {};
     this.downloadOwners.set(modelId, owner);
     let failure: unknown;
@@ -304,6 +285,8 @@ class WhisperService {
     }
 
     this.isTranscribing = true;
+
+    liveWords.reset();
     const session = ++this.realtimeSession;
 
     // Create a promise that resolves when the native side fully finishes
@@ -383,6 +366,7 @@ class WhisperService {
         const { isCapturing, data, processTime, recordingTime } = evt;
 
         if (isCapturing) {
+          liveWords.note(cleanTranscription(data?.result || ''));
           // Live partial — surface immediately for the "listening…" preview.
           onResult({
             text: data?.result || '',
@@ -406,6 +390,7 @@ class WhisperService {
           // A newer session may already be live: its state is not ours to clear.
           if (session === this.realtimeSession) {
             this.isTranscribing = false;
+            liveWords.reset();
             this.stopFn = null;
           }
           // Signal that native processing is complete - safe to release context
@@ -444,6 +429,7 @@ class WhisperService {
       logger.error('[WhisperService] Error stopping transcription:', error);
     } finally {
       this.isTranscribing = false;
+      liveWords.reset();
       // Hand the audio session back to the single owner. Realtime STT set mode='record'
       // via ensureRecordingPermission on start; whisper.rn's audioSessionOnStopIos
       // restores the NATIVE session but leaves this owner's `mode` stuck at 'record', so
@@ -467,6 +453,7 @@ class WhisperService {
     // realtime session must not leave the file recorder capturing (B11-class leak).
     if (this.fallbackSeq !== undefined) audioRecorderService.cancelRecording(this.fallbackSeq);
     this.isTranscribing = false;
+    liveWords.reset();
     this.transcriptionFullyStopped = Promise.resolve();
   }
 

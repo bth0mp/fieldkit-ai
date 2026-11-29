@@ -7,8 +7,7 @@ import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import { MediaAttachment } from '../types';
 import { pdfExtractor } from './pdfExtractor';
-import { useAppStore } from '../stores/appStore';
-import { APP_CONFIG } from '../constants';
+import { localContextTokens } from './contextWindow';
 
 // File extensions we can read as text
 const TEXT_EXTENSIONS = ['.txt', '.md', '.csv', '.json', '.xml', '.html', '.log', '.py', '.js', '.ts', '.jsx', '.tsx', '.java', '.c', '.cpp', '.h', '.swift', '.kt', '.go', '.rs', '.rb', '.php', '.sql', '.sh', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf'];
@@ -21,6 +20,12 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 // Persistent directory for attached documents
 const ATTACHMENTS_DIR = `${RNFS.DocumentDirectoryPath}/attachments`;
+
+/**
+ * How many characters of a document go to the model: half of the context the model really loaded (4 characters
+ * a token), so Field mode's shorter memory shortens it too.
+ */
+const attachmentCharBudget = (): number => Math.floor(localContextTokens() * 4 * 0.5);
 
 class DocumentService {
   /**
@@ -115,6 +120,13 @@ class DocumentService {
     }
   }
 
+  /** A PDF read page by page: the pages and the text they make together. */
+  private async readPdfPages(resolvedPath: string, maxChars: number): Promise<{ text: string; pages: string[] }> {
+    const pages = await pdfExtractor.extractPages(resolvedPath, maxChars);
+    // Pages with no text at all (a scan) make no text, so callers can name that cause.
+    return { text: pages.every(p => p === '') ? '' : pages.join('\n\n'), pages };
+  }
+
   private async readContent(resolvedPath: string, isPdf: boolean, maxChars: number): Promise<string> {
     console.log(`[DocumentService] readContent called - path: ${resolvedPath}, isPdf: ${isPdf}, maxChars: ${maxChars}`);
     try {
@@ -154,7 +166,7 @@ class DocumentService {
   async processDocumentFromPath(
     filePath: string,
     fileName?: string,
-    opts: { maxChars?: number; bundled?: boolean } = {},
+    opts: { maxChars?: number; bundled?: boolean; pages?: boolean } = {},
   ): Promise<MediaAttachment | null> {
     try {
       console.log(`[DocumentService] Processing document - filePath: ${filePath}, fileName: ${fileName}`);
@@ -188,13 +200,15 @@ class DocumentService {
         throw new Error(`File is too large. Maximum size is ${MAX_FILE_SIZE / (1024 * 1024)}MB`);
       }
 
-      const maxChars = opts.maxChars ?? Math.floor((useAppStore.getState().settings.contextLength || APP_CONFIG.maxContextLength) * 4 * 0.5);
-      const textContent = await this.readContent(resolvedPath, isPdf, maxChars);
+      const maxChars = opts.maxChars ?? attachmentCharBudget();
+      // `pages` asks for a PDF page by page (the knowledge base notes each chunk's page); other callers get the text.
+      const paged = isPdf && opts.pages ? await this.readPdfPages(resolvedPath, maxChars) : null;
+      const textContent = paged ? paged.text : await this.readContent(resolvedPath, isPdf, maxChars);
       const { id, uri } = opts.bundled
         ? { id: Date.now().toString(), uri: resolvedPath }
         : await this.savePersistentCopy(resolvedPath, filePath, name);
 
-      return { id, type: 'document', uri, fileName: name, textContent, fileSize: stat.size };
+      return { id, type: 'document', uri, fileName: name, textContent, fileSize: stat.size, ...(paged && { pages: paged.pages }) };
     } catch (error: any) {
       throw error;
     }
@@ -205,8 +219,7 @@ class DocumentService {
    * Saves to a persistent file so it can be opened later from chat.
    */
   async createFromText(text: string, fileName: string = 'pasted-text.txt'): Promise<MediaAttachment> {
-    const contextLength = useAppStore.getState().settings.contextLength || APP_CONFIG.maxContextLength;
-    const maxChars = Math.floor(contextLength * 4 * 0.5);
+    const maxChars = attachmentCharBudget();
     let textContent = text;
     if (textContent.length > maxChars) {
       textContent = `${textContent.substring(0, maxChars)  }\n\n... [Content truncated due to length]`;

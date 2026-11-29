@@ -10,14 +10,37 @@ export type HomeHit =
 
 const MAX_HITS = 50;
 
-/** The hits whose title holds every word of `words`; titles that start with the text come first. */
-function matching<T extends HomeHit>(typed: string, words: string[], hits: T[]): T[] {
-  const found = hits.filter(hit => {
-    const title = hit.title.toLowerCase();
-    return words.every(word => title.includes(word));
-  });
+const wordsOf = (typed: string): string[] => typed.trim().toLowerCase().split(/\s+/);
+
+/** Whether `text` holds every word, in any case. The one place that rule lives. */
+const holdsEvery = (words: string[], text: string): boolean => {
+  const lower = text.toLowerCase();
+  return words.every(word => lower.includes(word));
+};
+
+/** Whether a chat's title, and with `includeMessages` its message text, holds every typed word. */
+function chatMatches(words: string[], chat: Conversation, options: { includeMessages?: boolean } = {}): boolean {
+  const text = options.includeMessages ? `${chat.title} ${chat.messages.map(m => m.content).join(' ')}` : chat.title;
+  return holdsEvery(words, text);
+}
+
+/** `found` with the titles that start with the typed text first. */
+function startsFirst<T extends HomeHit>(typed: string, found: T[]): T[] {
   const starts = (hit: T) => hit.title.toLowerCase().startsWith(typed);
   return [...found.filter(starts), ...found.filter(hit => !starts(hit))];
+}
+
+/** The hits whose title holds every word typed; titles that start with the text come first. */
+function matching<T extends HomeHit>(typed: string, hits: T[]): T[] {
+  const words = wordsOf(typed);
+  return startsFirst(typed, hits.filter(hit => holdsEvery(words, hit.title)));
+}
+
+/** The chats whose title or messages hold every word typed, in the order given; blank text keeps them all. */
+export function filterChats(typed: string, chats: Conversation[]): Conversation[] {
+  if (!typed.trim()) return chats;
+  const words = wordsOf(typed);
+  return chats.filter(chat => chatMatches(words, chat, { includeMessages: true }));
 }
 
 /**
@@ -30,13 +53,14 @@ export function searchHome(
 ): HomeHit[] {
   const text = typed.trim().toLowerCase();
   if (!text) return [];
-  const words = text.split(/\s+/);
+  const words = wordsOf(text);
   const hits: HomeHit[] = [
-    ...matching(text, words, sources.conversations.map((c): HomeHit => ({ kind: 'chat', id: c.id, title: c.title }))),
-    ...matching(text, words, sources.guides.map((g): HomeHit => ({ kind: 'guide', id: g.id, title: g.title }))),
-    ...matching(text, words, BUNDLED_GUIDES.map((g): HomeHit => ({ kind: 'bundledGuide', asset: g.asset, title: g.name.replace(/\.pdf$/, '') }))),
-    ...matching(text, words, sources.checklists.map((l): HomeHit => ({ kind: 'checklist', id: l.id, title: l.name }))),
-    ...matching(text, words, QUICK_REFERENCE_CARDS.map((c): HomeHit => ({ kind: 'reference', id: c.id, title: c.title }))),
+    ...startsFirst(text, sources.conversations.filter(c => chatMatches(words, c))
+      .map((c): HomeHit => ({ kind: 'chat', id: c.id, title: c.title }))),
+    ...matching(text, sources.guides.map((g): HomeHit => ({ kind: 'guide', id: g.id, title: g.title }))),
+    ...matching(text, BUNDLED_GUIDES.map((g): HomeHit => ({ kind: 'bundledGuide', asset: g.asset, title: g.name.replace(/\.pdf$/, '') }))),
+    ...matching(text, sources.checklists.map((l): HomeHit => ({ kind: 'checklist', id: l.id, title: l.name }))),
+    ...matching(text, QUICK_REFERENCE_CARDS.map((c): HomeHit => ({ kind: 'reference', id: c.id, title: c.title }))),
   ];
   return hits.slice(0, MAX_HITS);
 }

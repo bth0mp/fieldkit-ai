@@ -11,6 +11,7 @@ import { createStyles } from './styles';
 import { useHomeScreen, HomeScreenNavigationProp } from './hooks/useHomeScreen';
 import { useHomeScreenSpotlight } from './hooks/useHomeScreenSpotlight';
 import { RecentConversations } from './components/RecentConversations';
+import { FieldModeBar } from './components/FieldModeBar';
 import { AssistantCard } from './cards/AssistantCard';
 import { DownloadsCard } from './cards/DownloadsCard';
 import { FieldKitCard } from './cards/FieldKitCard';
@@ -164,6 +165,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
+
+          <FieldModeBar onOpenSettings={() => navigation.navigate('SettingsTab')} />
 
           {shown.map((id, index) => (
             <React.Fragment key={id}>

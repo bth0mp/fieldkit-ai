@@ -17,6 +17,7 @@ export type RootStackParamList = {
   QuickReference: { cardId?: string } | undefined;
   Checklists: { listId?: string } | undefined;
   Calculators: undefined;
+  FirstAid: undefined;
   EditHome: undefined;
   HomeSearch: undefined;
   DocumentPreview: { filePath: string; fileName: string; fileSize: number };

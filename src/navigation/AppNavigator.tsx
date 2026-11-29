@@ -36,6 +36,7 @@ import {
   HomeSearchScreen,
   ChecklistsScreen,
   CalculatorsScreen,
+  FirstAidScreen,
   EditHomeScreen,
   DocumentPreviewScreen,
   DownloadManagerScreen,
@@ -256,6 +257,7 @@ export const AppNavigator: React.FC = () => {
         <RootStack.Screen name="QuickReference" component={QuickReferenceScreen} />
         <RootStack.Screen name="Checklists" component={ChecklistsScreen} />
         <RootStack.Screen name="Calculators" component={CalculatorsScreen} />
+        <RootStack.Screen name="FirstAid" component={FirstAidScreen} />
         <RootStack.Screen name="EditHome" component={EditHomeScreen} />
         <RootStack.Screen name="HomeSearch" component={HomeSearchScreen} />
         <RootStack.Screen name="DocumentPreview" component={DocumentPreviewScreen} />
