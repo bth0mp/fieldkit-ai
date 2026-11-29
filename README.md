@@ -1,127 +1,108 @@
-# Fieldkit AI
+<p align="center">
+  <img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" width="96" alt="">
+</p>
 
-An offline AI assistant for Android. It runs GGUF language models on the phone with
-llama.cpp and answers questions from PDFs you load into a project knowledge base. Nothing
-is sent anywhere; the model runs in your phone's RAM.
+<h1 align="center">Fieldkit AI</h1>
 
-Fieldkit AI is free and non-commercial. See [Credits and licenses](#credits-and-licenses).
+<p align="center">
+  An AI assistant and field kit for Android that keeps working with no signal.
+</p>
+
+<p align="center">
+  <a href="https://github.com/bth0mp/fieldkit-ai/releases/latest"><img src="https://img.shields.io/github/v/release/bth0mp/fieldkit-ai?label=download&color=4b3fe0" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B%20%C2%B7%20arm64-3ddc84?logo=android&logoColor=white" alt="Android 7.0 or newer, arm64">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/price-free-lightgrey" alt="Free">
+</p>
+
+<p align="center">
+  <img src="docs/images/hero.png" alt="Five screens: an answer from a field manual that names its page, the Home screen, the guide library, the first aid timers and the quick reference cards">
+</p>
+
+The language model runs on your phone, so it answers on a trail, at sea or after a storm
+takes the network down. Give it free public-domain field manuals or your own PDFs, and it
+answers from them and names the guide and page. The first aid timers, signal cards and
+calculators need no model at all.
+
+Fieldkit AI is free: no account, no ads, no purchases.
 
 ## What it does
 
-- Chat with any GGUF model, with streaming, thinking mode and markdown.
-- Project knowledge base: add PDFs and text files to a project. They are chunked,
-  embedded on-device with a bundled MiniLM model and stored in SQLite. Conversations in
-  that project get a `search_knowledge_base` tool.
-- Attach documents and images to a chat, use vision models, transcribe speech with
-  Whisper, generate images with Stable Diffusion.
-- Connect to an Ollama, LM Studio or other OpenAI-compatible server on your network.
-- Guide library: free public-domain guides (medical, water, food, building, power,
-  fieldcraft, navigation, radio, mechanical, disasters, farming) to download, read
-  offline and teach to the assistant. The list, and what was turned down and why, is in
-  `catalog/`.
-- Kiwix files: add `.zim` files, such as an offline Wikipedia, and the knowledge-base
-  search reads them too.
-- Tools the assistant can call. Seven of them work the answer out on the phone from what
-  you type, and are off until you switch them on: a calculator, a unit converter, grid
-  references (latitude/longitude, UTM, MGRS), sunrise, sunset and moon times, distance and
-  bearing, date sums, and the radio spelling alphabet and Morse code. The same seven can
-  be used with no model at all, from Calculators in Settings.
-- Quick reference: cards that need no model at all. Distress and ground-to-air signals,
-  the radio alphabet, Morse code, the Beaufort wind scale and United States radio
-  channels, with a search field.
-- Checklists: your own tick lists, kept on the phone, with starter lists from Ready.gov.
+**An assistant on your phone**
 
-## Build with GitHub Actions
+- Runs GGUF models with llama.cpp, and LiteRT models on the phone's NPU or GPU: Gemma 4,
+  Qwen3.5 and thousands more from Hugging Face.
+- Every model card says whether it will run on your phone and why, from the memory it
+  needs and the memory your phone allows.
+- Talk instead of typing, with Whisper speech-to-text on the phone. Ask about photos with
+  a vision model, or make images with Stable Diffusion.
+- Or use a bigger model on your own computer: connect to Ollama, LM Studio or any
+  OpenAI-compatible server on your network.
 
-Every push to `main` and every `v*` tag runs `.github/workflows/android.yml`:
+**Answers from your guides**
 
-1. `typecheck` runs `npm ci` and `npx tsc --noEmit`.
-2. `apk` builds `assembleRelease` for `arm64-v8a` and uploads the APK and its `.sha256`
-   as the `fieldkit-apk` artifact. On a `v*` tag it also attaches both files to a GitHub
-   Release.
+- A library of 98 free public-domain guides from US government agencies: first aid and
+  medicine, water, food, shelter, power, navigation, radio, repairs, disasters and
+  farming. Read them offline, or teach them to the assistant.
+- Add your own PDFs and text files to a project. They are indexed on the phone.
+- Add Kiwix `.zim` files, such as an offline Wikipedia, and the assistant searches them
+  too.
+- Under an answer from your guides, a line names the guides and pages it used. Tap one to
+  open that page.
 
-To build all four ABIs, run the workflow by hand (Actions > Android > Run workflow) and
-tick `all_abis`.
+**A field kit that needs no model**
 
-To publish a release:
+- First aid: a CPR beat at 110 a minute, and clocks that show how long each tourniquet
+  has been on.
+- Quick reference: distress and ground-to-air signals, the radio alphabet, Morse code,
+  the Beaufort wind scale and United States radio channels.
+- Calculators: units, grid references (latitude/longitude, UTM, MGRS), sunrise, sunset
+  and moon times, distance and bearing, and dates. Switch them on and the assistant uses
+  them in its answers.
+- Checklists, with starter lists from Ready.gov.
 
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
+**Yours**
 
-## Signing key
+- Chats, guides and models stay on the phone, behind an optional app lock.
+- Field mode saves battery: models load with a shorter memory and image generation is
+  off. Home offers it when the battery runs low.
 
-Without signing secrets the workflow signs with the public React Native debug key and
-prints a warning. Anyone can sign an update with that key, so set up your own before you
-rely on the app.
+<p align="center">
+  <img src="docs/images/kit.png" alt="The Kit tab, a grid reference worked out in Calculators, and the Ready.gov emergency kit checklist">
+</p>
 
-1. Generate a keystore (keytool ships with any JDK):
+## Install
 
-   ```bash
-   keytool -genkeypair -v -keystore fieldkit-release.jks -alias fieldkit -keyalg RSA -keysize 4096 -validity 10000
-   ```
+1. On your phone, open the [latest release](https://github.com/bth0mp/fieldkit-ai/releases/latest)
+   and download the `.apk` file (about 190 MB).
+2. Open it. When Android asks, allow your browser or file manager to install apps.
+3. Open Fieldkit AI and download a model. The first screen suggests one for your phone.
 
-2. Base64-encode it.
+To get updates, add this repository to [Obtainium](https://github.com/ImranR98/Obtainium):
 
-   Linux:
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/bth0mp/fieldkit-ai"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54"></a>
 
-   ```bash
-   base64 -w0 fieldkit-release.jks > fieldkit-release.jks.b64
-   ```
-
-   macOS:
-
-   ```bash
-   base64 -i fieldkit-release.jks -o fieldkit-release.jks.b64
-   ```
-
-   PowerShell:
-
-   ```powershell
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\fieldkit-release.jks")) | Set-Content -NoNewline fieldkit-release.jks.b64
-   ```
-
-3. Add four repository secrets (Settings > Secrets and variables > Actions), or with `gh`:
-
-   ```bash
-   gh secret set ANDROID_KEYSTORE_BASE64 < fieldkit-release.jks.b64
-   gh secret set ANDROID_KEYSTORE_PASSWORD
-   gh secret set ANDROID_KEY_ALIAS --body fieldkit
-   gh secret set ANDROID_KEY_PASSWORD
-   ```
-
-4. Back up `fieldkit-release.jks` and both passwords somewhere other than this machine,
-   for example a password manager. Android only installs an update signed with the same
-   key. If the key is lost, the only way to update is to uninstall the app, which deletes
-   its downloaded models and chats.
-
-Delete the `.b64` file once the secret is set. Never commit the keystore.
-
-Moving from a debug-signed build to a release-signed build also needs one uninstall,
-because the keys differ.
-
-## Sideload onto a phone
-
-From the browser on the phone:
-
-1. Download the APK from the workflow run (Actions > run > Artifacts) or from the
-   Release page.
-2. Open it and allow your browser or file manager to install unknown apps when Android
-   asks.
-
-From a computer, with USB debugging on (Settings > About phone > Software information >
-tap Build number seven times, then Developer options > USB debugging):
+An update installs over the old version and keeps your chats, models, guides and
+settings. Each release also has a `.sha256` file to check the download:
 
 ```bash
-adb install -r fieldkit-v0.1.0-abc1234.apk
+sha256sum -c fieldkit-v0.7.1-eb6a623.apk.sha256
 ```
 
-Check the download against its `.sha256` first:
+Fieldkit AI needs Android 7.0 or newer on a 64-bit ARM phone. How large a model it can
+run depends on the phone's memory.
 
-```bash
-sha256sum -c fieldkit-v0.1.0-abc1234.apk.sha256
-```
+## When it goes online
+
+The model runs on the phone and needs no connection. The app goes online only:
+
+- to download models (from Hugging Face) and guides (from the agency that published
+  them),
+- to reach a server you add,
+- when the assistant uses its web search (Brave Search) or reads a web page. These two
+  tools are on until you turn them off under Tools in any chat.
+
+There is no account, analytics or tracking.
 
 ## Suggested models
 
@@ -131,47 +112,17 @@ In the app, open Models, search for the repository, and download the `Q4_K_M` fi
 | --- | --- | --- |
 | Gemma 4 E2B | `unsloth/gemma-4-E2B-it-GGUF` | Fastest and smallest. Good default. |
 | Gemma 4 E4B | `unsloth/gemma-4-E4B-it-GGUF` | Better answers, still quick on a flagship phone. |
-| Qwen3.5 9B | `unsloth/Qwen3.5-9B-GGUF` | Best quality of the three; slowest and needs the most RAM. |
+| Qwen3.5 9B | `unsloth/Qwen3.5-9B-GGUF` | Best answers of the three; slowest and needs the most memory. |
 
-These need llama.rn 0.12.5, which this tag already ships. Do not upgrade llama.rn without
-testing them again.
+## Build it yourself
 
-## Rebrand
-
-`scripts/rebrand.sh` renames the app in one step:
-
-```bash
-scripts/rebrand.sh "Fieldkit AI" com.bth0mp.fieldkit
-```
-
-It sets the Android `app_name` (escaped for XML and Android string resources), the
-`applicationId`, the `.dev` debug id in `package.json`, `displayName` in `app.json`, and
-`BRAND.name` in `src/config/branding.ts`. On Windows, run it from Git Bash. Changing the
-application id makes Android treat the app as a new one.
-
-## Build locally
-
-Needs Node 22.23.4 or newer, JDK 17, and the Android SDK with NDK `27.1.12297006`.
-
-```bash
-npm ci
-cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
-```
-
-The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
-
-Checks:
-
-```bash
-npx tsc --noEmit
-npx jest --forceExit
-```
+See [docs/BUILDING.md](docs/BUILDING.md) for building, signing and releasing.
 
 ## Credits and licenses
 
-The code is MIT licensed; see [LICENSE](LICENSE). The app includes MIT-licensed code from an earlier
-open-source project. Its copyright notice is kept in `LICENSE` and in the app's
-Open-source licenses screen.
+The code is MIT licensed; see [LICENSE](LICENSE). The app includes MIT-licensed code from
+an earlier open-source project. Its copyright notice is kept in `LICENSE` and in the
+app's Open-source licenses screen.
 
 Some bundled parts carry their own terms:
 
@@ -182,9 +133,8 @@ Some bundled parts carry their own terms:
 - Snapdragon NPU acceleration uses Qualcomm AI Engine Direct (QNN) runtime libraries,
   redistributed under Qualcomm's license terms.
 
-The app lists every bundled component and its license under About > Open-source
-licenses. After adding or upgrading a dependency, regenerate that list:
+The guides in the library are public-domain works of the United States government. The
+app lists every bundled component and its license under About > Open-source licenses.
 
-```bash
-node scripts/gen-notices.js
-```
+Fieldkit AI is a reference and timing aid. It does not replace training, a doctor or the
+emergency services.
