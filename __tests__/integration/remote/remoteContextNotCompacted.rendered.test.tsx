@@ -101,3 +101,25 @@ describe('a remote server that reports its context is full', () => {
     expect(retried.some((c: string) => c.includes(LONG.trim()))).toBe(false);
   });
 });
+
+describe('a document attached while a remote server answers', () => {
+  // 12,000 characters: past the 8,192 the phone's 4096-token context allows, far inside half a 32K model's.
+  const DOC = 'Water filter notes. '.repeat(600);
+
+  it('goes to a 32K model whole, not cut to the phone context', async () => {
+    const h = await chatWithRemote(32768);
+    await (h.boundary.fs!.module.writeFile as (p: string, c: string) => Promise<void>)('/docs/notes.txt', DOC);
+    require('@react-native-documents/picker').pick.mockResolvedValue([{ uri: 'file:///docs/notes.txt', name: 'notes.txt', size: DOC.length }]);
+    server!.reply(sse('Got it.'));
+
+    h.rtl.fireEvent.press(await h.rtl.waitFor(() => h.view!.getByTestId('attach-button')));
+    h.rtl.fireEvent.press(await h.rtl.waitFor(() => h.view!.getByTestId('attach-document')));
+    await h.rtl.waitFor(() => expect(h.view!.queryByText('notes.txt')).not.toBeNull(), { timeout: 4000 });
+    await h.tapSend('Read this');
+    await h.rtl.waitFor(() => expect(h.view!.queryByText('Got it.')).not.toBeNull(), { timeout: 8000 });
+
+    const sent = JSON.stringify(server!.requests[server!.requests.length - 1].body.messages);
+    expect(sent.includes(DOC.trim())).toBe(true);
+    expect(sent.includes('[Content truncated due to length]')).toBe(false);
+  });
+});

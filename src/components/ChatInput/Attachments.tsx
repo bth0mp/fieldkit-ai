@@ -9,6 +9,8 @@ import Icon from 'react-native-vector-icons/Feather';
 import { useTheme, useThemedStyles } from '../../theme';
 import { MediaAttachment } from '../../types';
 import { documentService } from '../../services/documentService';
+import { attachmentChars } from '../../services/contextWindow';
+import { activeContextTokens } from '../../services/engines';
 import { audioSessionManager } from '../../services/audioSessionManager';
 import { AlertState, showAlert, hideAlert } from '../CustomAlert';
 import { createStyles } from './styles';
@@ -114,7 +116,8 @@ export function useAttachments(setAlertState: (state: AlertState) => void) {
         ));
         return;
       }
-      const attachment = await documentService.processDocumentFromPath(file.uri, fileName);
+      // Sized to the model that will answer: a server's or LiteRT's context, else the phone model's.
+      const attachment = await documentService.processDocumentFromPath(file.uri, fileName, { maxChars: attachmentChars(activeContextTokens()) });
       if (attachment) setAttachments(prev => [...prev, attachment]);
     } catch (pickError: any) {
       if (isErrorWithCode(pickError) && pickError.code === errorCodes.OPERATION_CANCELED) return;

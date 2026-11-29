@@ -22,3 +22,8 @@ export function remoteContextTokens(): number {
 export function localContextTokens(): number {
   return llmService.getPerformanceSettings().contextLength || APP_CONFIG.maxContextLength;
 }
+
+/** How many characters of an attached document a model with this context gets: half of it, at 4 characters a token. */
+export function attachmentChars(contextTokens: number): number {
+  return Math.floor(contextTokens * 4 * 0.5);
+}
