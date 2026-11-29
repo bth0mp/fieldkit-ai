@@ -66,10 +66,13 @@ jest.mock('../../../src/stores', () => {
   // mocked store needs getState too (mirrors the hook return).
   const useAppStore = () => mockUseAppStore();
   useAppStore.getState = () => mockUseAppStore();
+  // The attach button sizes a document to the answering model (engines.activeContextTokens): no server chosen here.
+  const useRemoteServerStore = { getState: () => ({ activeServerId: null, activeRemoteTextModelId: null, discoveredModels: {} }) };
   return {
     useWhisperStore: () => mockUseWhisperStore(),
     useAppStore,
     useUiModeStore,
+    useRemoteServerStore,
   };
 });
 
