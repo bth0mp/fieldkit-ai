@@ -508,6 +508,11 @@ describe('RemoteServersScreen', () => {
   // Scan Network
   // ==========================================================================
   describe('scan network', () => {
+    // One test sets the phone's IP address; later tests (and files) get the real fake back.
+    const deviceInfo = require('react-native-device-info');
+    const realGetIpAddress = deviceInfo.getIpAddress;
+    afterEach(() => { deviceInfo.getIpAddress = realGetIpAddress; });
+
     it('renders Scan Network button in empty state', () => {
       const { getByText } = render(<RemoteServersScreen />);
       expect(getByText('Scan Network')).toBeTruthy();
