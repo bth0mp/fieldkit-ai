@@ -30,7 +30,8 @@ class PDFExtractorModule(reactContext: ReactApplicationContext) : ReactContextBa
         val charCount = textPage.textPageCountChars()
         if (charCount > 0) {
             val text = textPage.textPageGetText(0, charCount)
-            if (text != null) sb.append(text)
+            // A form feed inside the text would read as a page break and shift every later page number.
+            if (text != null) sb.append(text.replace('\u000C', ' '))
         }
         textPage.close()
         page.close()

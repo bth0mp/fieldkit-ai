@@ -102,7 +102,8 @@ class PDFExtractorModule: NSObject {
       var fullText = ""
       for pageIndex in 0..<document.pageCount {
         if let page = document.page(at: pageIndex), let pageText = page.string {
-          fullText += pageText
+          // A form feed inside the text would read as a page break and shift every later page number.
+          fullText += pageText.replacingOccurrences(of: "\u{000C}", with: " ")
         }
         // A form feed ends every page, empty ones too, so the JS side can count pages.
         fullText += "\u{000C}"
