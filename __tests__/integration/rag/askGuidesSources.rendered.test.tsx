@@ -13,8 +13,9 @@ import { setupChatScreen } from '../../harness/chatHarness';
 import { MIN_RELEVANCE } from '../../../src/services/rag/retrieval';
 import { CATALOGUE_URL } from '../../../src/features/guideLibrary/catalogue';
 
+const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ navigate: () => {}, goBack: () => {}, setOptions: () => {}, addListener: () => () => {} }),
+  useNavigation: () => ({ navigate: mockNavigate, goBack: () => {}, setOptions: () => {}, addListener: () => () => {} }),
   useRoute: () => require('../../harness/chatHarness').routeHolder,
   useFocusEffect: (effect: () => void | (() => void)) => require('react').useEffect(effect, [effect]),
   useIsFocused: () => true,
@@ -171,6 +172,26 @@ describe('Ask the guides: replies name their sources (rendered)', () => {
     await h.rtl.waitFor(() => { expect(h.view!.queryByText('Nothing in your documents matched this question.')).not.toBeNull(); }, { timeout: 6000 });
 
     expect(promptOf(h)).toContain(MISS_DOCUMENTS);
+  }, 60000);
+
+  it('opens a cited document of your own in the document preview, not the PDF viewer', async () => {
+    const h = await boot();
+    const { useProjectStore } = require('../../../src/stores');
+    const { ragService } = require('../../../src/services/rag');
+    const NOTES = 'splint a broken arm with a rolled magazine';
+    const project = useProjectStore.getState().createProject({ name: 'Notes', description: '', systemPrompt: '', icon: '#84CC16' });
+    await (h.boundary.fs!.module.writeFile as (p: string, c: string) => Promise<void>)('/docs/notes.txt', NOTES);
+    await ragService.indexDocument({ projectId: project.id, filePath: '/docs/notes.txt', fileName: 'notes.txt', fileSize: NOTES.length });
+    openRoute({ projectId: project.id });
+    h.render();
+    await h.send('How do I splint a broken arm?', REPLY);
+    await h.rtl.waitFor(() => { expect(sourcesLine(h)).toBe('From: notes.txt'); }, { timeout: 6000 });
+
+    h.rtl.fireEvent.press(h.view!.getByLabelText('Open notes.txt'));
+    await h.rtl.waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('DocumentPreview', { filePath: '/docs/notes.txt', fileName: 'notes.txt', fileSize: NOTES.length });
+    });
+    expect(require('@react-native-documents/viewer').viewDocument).not.toHaveBeenCalled();
   }, 60000);
 
   it('marks nothing while the documents have no embeddings yet', async () => {
