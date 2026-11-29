@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { showAlert, hideAlert, type AlertState } from '../components/CustomAlert';
 import { deleteChats } from '../services/chatDeletion';
+import logger from '../utils/logger';
 
 const chats = (count: number) => `${count} chat${count === 1 ? '' : 's'}`;
 
@@ -24,7 +25,7 @@ export function useConfirmDeleteChats(setAlert: (state: AlertState) => void) {
       "Their messages, images and voice notes are removed. This can't be undone.",
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => { run().catch(() => {}); } },
+        { text: 'Delete', style: 'destructive', onPress: () => { run().catch(err => logger.error('[Chats] Bulk delete failed', err)); } },
       ],
     ));
   }, [setAlert]);

@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import { MediaAttachment } from '../types';
 import { pdfExtractor } from './pdfExtractor';
-import { localContextTokens } from './contextWindow';
+import { attachmentChars, localContextTokens } from './contextWindow';
 
 // File extensions we can read as text
 const TEXT_EXTENSIONS = ['.txt', '.md', '.csv', '.json', '.xml', '.html', '.log', '.py', '.js', '.ts', '.jsx', '.tsx', '.java', '.c', '.cpp', '.h', '.swift', '.kt', '.go', '.rs', '.rb', '.php', '.sql', '.sh', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf'];
@@ -22,10 +22,11 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ATTACHMENTS_DIR = `${RNFS.DocumentDirectoryPath}/attachments`;
 
 /**
- * How many characters of a document go to the model: half of the context the model really loaded (4 characters
- * a token), so Field mode's shorter memory shortens it too.
+ * The default for callers that don't say: sized to the phone model's context, so Field mode's shorter memory
+ * shortens it too. The chat's attach button passes the answering model's own size (it can't be read here: the
+ * engines import the stores, which import this file).
  */
-const attachmentCharBudget = (): number => Math.floor(localContextTokens() * 4 * 0.5);
+const attachmentCharBudget = (): number => attachmentChars(localContextTokens());
 
 class DocumentService {
   /**

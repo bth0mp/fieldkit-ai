@@ -1,5 +1,5 @@
 /**
- * Kit tab (rendered): the four field features (Guide library, Quick reference, Calculators, Checklists) sit
+ * Kit tab (rendered): the five field features (Guide library, Quick reference, Calculators, Checklists, First aid) sit
  * on their own tab, one tap from the bottom bar, and no longer on the Settings screen. Each row opens its screen.
  *
  * Real screens: KitScreen and SettingsScreen. Device leaves only: what setupChatScreen installs, and the
@@ -28,12 +28,13 @@ const FEATURES = [
   { testID: 'kit-quick-reference', title: 'Quick reference', desc: 'Signals, codes and scales at a glance', route: 'QuickReference' },
   { testID: 'kit-calculators', title: 'Calculators', desc: 'Units, grid references, sun and moon, distance, dates', route: 'Calculators' },
   { testID: 'kit-checklists', title: 'Checklists', desc: 'Your own packing and check lists', route: 'Checklists' },
+  { testID: 'kit-first-aid', title: 'First aid', desc: 'CPR beat and tourniquet clocks', route: 'FirstAid' },
 ];
 
 describe('Kit tab (rendered)', () => {
   beforeEach(() => { mockNavigate.mockClear(); });
 
-  it('lists the four field features and opens each one', async () => {
+  it('lists the five field features and opens each one', async () => {
     const { React, rtl } = await setupChatScreen({ engine: 'llama', sqlite: true });
     const { KitScreen } = require('../../../src/screens/KitScreen');
     const kit = rtl.render(React.createElement(KitScreen));

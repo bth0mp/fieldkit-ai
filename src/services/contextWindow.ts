@@ -22,3 +22,13 @@ export function remoteContextTokens(): number {
 export function localContextTokens(): number {
   return llmService.getPerformanceSettings().contextLength || APP_CONFIG.maxContextLength;
 }
+
+/** The most an attachment gets, whatever context a server reports: about 25,000 tokens. Past this the one
+ *  message and the saved chat get too big for the phone; a longer document belongs in a knowledge base. */
+const MAX_ATTACHMENT_CHARS = 100_000;
+
+/** How many characters of an attached document a model with this context gets: half of it, at 4 characters a
+ *  token, up to MAX_ATTACHMENT_CHARS. */
+export function attachmentChars(contextTokens: number): number {
+  return Math.min(Math.floor(contextTokens * 4 * 0.5), MAX_ATTACHMENT_CHARS);
+}

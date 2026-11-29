@@ -101,3 +101,36 @@ describe('a remote server that reports its context is full', () => {
     expect(retried.some((c: string) => c.includes(LONG.trim()))).toBe(false);
   });
 });
+
+describe('a document attached while a remote server answers', () => {
+  /** Attach `doc` with the real attach gesture, send, and return what the server was sent. */
+  async function attachAndSend(contextLength: number, doc: string): Promise<string> {
+    const h = await chatWithRemote(contextLength);
+    await (h.boundary.fs!.module.writeFile as (p: string, c: string) => Promise<void>)('/docs/notes.txt', doc);
+    require('@react-native-documents/picker').pick.mockResolvedValue([{ uri: 'file:///docs/notes.txt', name: 'notes.txt', size: doc.length }]);
+    server!.reply(sse('Got it.'));
+
+    h.rtl.fireEvent.press(await h.rtl.waitFor(() => h.view!.getByTestId('attach-button')));
+    h.rtl.fireEvent.press(await h.rtl.waitFor(() => h.view!.getByTestId('attach-document')));
+    await h.rtl.waitFor(() => expect(h.view!.queryByText('notes.txt')).not.toBeNull(), { timeout: 4000 });
+    await h.tapSend('Read this');
+    await h.rtl.waitFor(() => expect(h.view!.queryByText('Got it.')).not.toBeNull(), { timeout: 8000 });
+    return JSON.stringify(server!.requests[server!.requests.length - 1].body.messages);
+  }
+
+  it('goes to a 32K model whole, not cut to the phone context', async () => {
+    // 12,000 characters: past the 8,192 the phone's 4096-token context allows, far inside half a 32K model's.
+    const doc = 'Water filter notes. '.repeat(600);
+    const sent = await attachAndSend(32768, doc);
+    expect(sent.includes(doc.trim())).toBe(true);
+    expect(sent.includes('[Content truncated due to length]')).toBe(false);
+  });
+
+  it('is still cut at 100,000 characters for a model with a million-token context', async () => {
+    const doc = 'Water filter notes. '.repeat(6000); // 120,000 characters
+    const sent = await attachAndSend(1_048_576, doc);
+    expect(sent.includes('[Content truncated due to length]')).toBe(true);
+    expect(sent.includes(doc.slice(0, 100_000))).toBe(true);
+    expect(sent.includes(doc.slice(0, 100_001))).toBe(false);
+  });
+});
