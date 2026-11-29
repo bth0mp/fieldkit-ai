@@ -74,7 +74,7 @@ Fieldkit AI is free: no account, no ads, no purchases.
 ## Install
 
 1. On your phone, open the [latest release](https://github.com/bth0mp/fieldkit-ai/releases/latest)
-   and download the `.apk` file (about 190 MB).
+   and download the `.apk` file (about 195 MB).
 2. Open it. When Android asks, allow your browser or file manager to install apps.
 3. Open Fieldkit AI and download a model. The first screen suggests one for your phone.
 
