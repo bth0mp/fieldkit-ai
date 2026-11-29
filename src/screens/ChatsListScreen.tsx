@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { LIST_CLIPPING_PROPS } from '../constants/listClipping';
 import { View, Text, FlatList, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,10 +51,12 @@ export const ChatsListScreen: React.FC = () => {
   const { goTo } = useSpotlightTour();
   const [typed, setTyped] = useState('');
   // Sort conversations by updatedAt (most recent first)
-  const sortedConversations = [...conversations].sort(
+  const sortedConversations = useMemo(() => [...conversations].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-  );
-  const shownConversations = filterChats(typed, sortedConversations);
+  ), [conversations]);
+  // The search reads every message of every chat, so it runs again only when the chats or the typed text change,
+  // not on each tap while selecting.
+  const shownConversations = useMemo(() => filterChats(typed, sortedConversations), [typed, sortedConversations]);
   const selection = useChatSelection(shownConversations.map(c => c.id));
   const confirmDeleteChats = useConfirmDeleteChats(setAlertState);
 
