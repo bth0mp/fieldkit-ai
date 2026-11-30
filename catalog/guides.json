@@ -881,7 +881,7 @@
       "bytes": 3891755,
       "sha256": "98c6db77d2033e1dd1be3ed779544b166d43064d157b1d6c8c69d990bcc74c71",
       "pages": 32,
-      "hasText": true
+      "hasText": false
     },
     {
       "id": "osha-3124-stairways-and-ladders-2003",
@@ -2099,7 +2099,7 @@
       "bytes": 482990,
       "sha256": "d2aae59d99a8cc260a3d5211eb88a296f693607e9341aba29d75f5eca5e9210e",
       "pages": 4,
-      "hasText": true
+      "hasText": false
     },
     {
       "id": "usda-hg-158-beekeeping-for-beginners",
