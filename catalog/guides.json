@@ -324,6 +324,20 @@
       "hasText": true
     },
     {
+      "id": "navy-nmcphc-coliform-in-drinking-water-2021",
+      "title": "Coliform Bacteria in Drinking Water (NMCPHC fact sheet)",
+      "category": "water",
+      "publisher": "US Navy",
+      "year": 2021,
+      "licence": "Public domain",
+      "licenceNote": "US government work (17 U.S.C. 105): Navy and Marine Corps Public Health Center (now Navy and Marine Corps Force Health Protection Command) fact sheet; a contractor appears only as \"(CTR)\" author in the metadata (owner's ruling of 30 November 2026). No public-domain statement is printed. Host is the publisher's own www.med.navy.mil, which answers the Dalvik User-Agent with the PDF. Listed on the owner's word of 30 November 2026, which overruled the reviewers' drop: footnotes 1 and 2 credit its opening passages to Penn State Extension, two graphics are uncredited, and much of it is for Navy water-system operators.",
+      "url": "https://www.med.navy.mil/Portals/62/Documents/NMFA/NMCPHC/root/Program%20and%20Policy%20Support/Water%20Sanitation%20and%20Safety/FINAL_Coliform_Fact_Sheet.pdf",
+      "bytes": 537900,
+      "sha256": "68de8620f0c83799c24a55beb5482f7026e4e77a4842a229b1d98bc524c7fa66",
+      "pages": 3,
+      "hasText": true
+    },
+    {
       "id": "dha-fs-048-1124-legionella-control",
       "title": "Control of Legionella",
       "category": "water",
@@ -380,6 +394,34 @@
       "hasText": true
     },
     {
+      "id": "navy-nmcphc-drinking-water-faq-2021",
+      "title": "Frequently Asked Questions: Drinking Water (NMCPHC)",
+      "category": "water",
+      "publisher": "US Navy",
+      "year": 2021,
+      "licence": "Public domain",
+      "licenceNote": "US government work (17 U.S.C. 105): Navy and Marine Corps Public Health Center (now Navy and Marine Corps Force Health Protection Command) fact sheet; a contractor appears only as \"(CTR)\" author in the metadata (owner's ruling of 30 November 2026). No public-domain statement is printed. Host is the publisher's own www.med.navy.mil, which answers the Dalvik User-Agent with the PDF. Listed on the owner's word of 30 November 2026, which overruled the reviewers' drop: it is written for shipboard and Navy water programmes.",
+      "url": "https://www.med.navy.mil/Portals/62/Documents/NMFA/NMCPHC/root/Program%20and%20Policy%20Support/Water%20Sanitation%20and%20Safety/FAQ-Water.pdf",
+      "bytes": 451679,
+      "sha256": "1759b99ba1654dcd3bf299998000243b4072eaa9e1280b8bdd3de9bc3735e92e",
+      "pages": 3,
+      "hasText": true
+    },
+    {
+      "id": "navy-nmcphc-giardia-in-recreational-waters-2021",
+      "title": "Giardia in Recreational Waters (NMCPHC fact sheet)",
+      "category": "water",
+      "publisher": "US Navy",
+      "year": 2021,
+      "licence": "Public domain",
+      "licenceNote": "US government work (17 U.S.C. 105): Navy and Marine Corps Public Health Center (now Navy and Marine Corps Force Health Protection Command) fact sheet; a contractor appears only as \"(CTR)\" author in the metadata (owner's ruling of 30 November 2026). No public-domain statement is printed. Host is the publisher's own www.med.navy.mil, which answers the Dalvik User-Agent with the PDF. Listed on the owner's word of 30 November 2026, which overruled the reviewers' drop: it is written for swimming-pool operators.",
+      "url": "https://www.med.navy.mil/Portals/62/Documents/NMFA/NMCPHC/root/Program%20and%20Policy%20Support/Swimming%20Pools%20and%20Bathing%20Places/Giardia-in-Recreational-Waters-June-2021-Rev-1.pdf",
+      "bytes": 550591,
+      "sha256": "dd7fdd9c8023bfb783520f431f6b562e55c5e81651c316723ad81199c1ecce19",
+      "pages": 1,
+      "hasText": true
+    },
+    {
       "id": "usgs-gip-ground-water-1999",
       "title": "Ground Water",
       "category": "water",
@@ -404,6 +446,20 @@
       "url": "https://stacks.cdc.gov/view/cdc/25410/cdc_25410_DS1.pdf",
       "bytes": 97908,
       "sha256": "badb88ba9a36bf2ef1da7e973fb1d477eb218b16e528e2846b30d0497077b34d",
+      "pages": 3,
+      "hasText": true
+    },
+    {
+      "id": "navy-nmcphc-legionella-2021",
+      "title": "Legionella (NMCPHC fact sheet)",
+      "category": "water",
+      "publisher": "US Navy",
+      "year": 2021,
+      "licence": "Public domain",
+      "licenceNote": "US government work (17 U.S.C. 105): Navy and Marine Corps Public Health Center (now Navy and Marine Corps Force Health Protection Command) fact sheet; a contractor appears only as \"(CTR)\" author in the metadata (owner's ruling of 30 November 2026). No public-domain statement is printed. Host is the publisher's own www.med.navy.mil, which answers the Dalvik User-Agent with the PDF. Listed on the owner's word of 30 November 2026, which overruled the reviewers' drop: page 2 has an uncredited photo that looks like stock, and it is written for building managers with a Navy installation section.",
+      "url": "https://www.med.navy.mil/Portals/62/Documents/NMFA/NMCPHC/root/Program%20and%20Policy%20Support/Water%20Sanitation%20and%20Safety/Legionella-Fact-Sheet-21Jan2021PDF.pdf",
+      "bytes": 567146,
+      "sha256": "b22d656cd7458b097a2274a4a0005b1411a76f1b6796f9188acb9481fe55dd57",
       "pages": 3,
       "hasText": true
     },
@@ -506,6 +562,20 @@
       "hasText": true
     },
     {
+      "id": "cdc-eat-safe-food-after-a-flood-or-power-outage-2017",
+      "title": "Eat Safe Food (after a flood or power outage)",
+      "category": "food",
+      "publisher": "CDC",
+      "year": 2017,
+      "licence": "Public domain",
+      "licenceNote": "US government work (17 U.S.C. 105): published under the CDC name and logo alone, no outside author, contractor, university or photographer credit, no copyright notice. The document prints no public-domain statement; the proof rests on staff authorship.  stacks.cdc.gov is CDC's own repository (the direct DS1 link answers the app's Dalvik request with the PDF). Listed on the owner's word of 30 November 2026, which overruled the reviewers' drop: its icons look like outside clip-art (first saved in an Australian time zone before CDC re-saved them), with no credit printed.",
+      "url": "https://stacks.cdc.gov/view/cdc/70115/cdc_70115_DS1.pdf",
+      "bytes": 1076666,
+      "sha256": "28f56f752fbf28b434c376ac3f87fe294e542ba682c6f8595377d67b21f120bb",
+      "pages": 1,
+      "hasText": false
+    },
+    {
       "id": "usda-fsis-egg-products-and-food-safety-2011",
       "title": "Egg Products and Food Safety",
       "category": "food",
@@ -546,6 +616,20 @@
       "sha256": "83f1192e92537dca6c4222656faa2e21aa7a872d289ade33bc936ff9ca4df1eb",
       "pages": 4,
       "hasText": true
+    },
+    {
+      "id": "navy-nmcphc-food-temperatures-2021",
+      "title": "Food Temperatures (NMCPHC fact sheet)",
+      "category": "food",
+      "publisher": "US Navy",
+      "year": 2021,
+      "licence": "Public domain",
+      "licenceNote": "US government work (17 U.S.C. 105): Navy and Marine Corps Public Health Center (now Navy and Marine Corps Force Health Protection Command) fact sheet; a contractor appears only as \"(CTR)\" author in the metadata (owner's ruling of 30 November 2026). No public-domain statement is printed. Host is the publisher's own www.med.navy.mil, which answers the Dalvik User-Agent with the PDF. Listed on the owner's word of 30 November 2026, which overruled the reviewers' drop: its five uncredited food photos may be stock, and it gives food-service (FDA Food Code) temperatures: ground meat 155 F, where USDA advises home cooks 160 F.",
+      "url": "https://www.med.navy.mil/Portals/62/Documents/NMFA/NMCPHC/root/Program%20and%20Policy%20Support/Food%20Sanitation%20and%20Safety/Food-Temperatures-Fact-Sheet-June-2021.pdf",
+      "bytes": 477826,
+      "sha256": "e1e16d2d88589d9657aa2530a052d6312928aa7fe6424a657b8814844bfd0b4a",
+      "pages": 1,
+      "hasText": false
     },
     {
       "id": "usda-fsis-foodborne-illness-what-consumers-need-to-know-2011",
@@ -783,6 +867,20 @@
       "bytes": 102448,
       "sha256": "8339c281823f76273949db391b6966ff5584925ff21eb0f49a220d7deb0d308a",
       "pages": 2,
+      "hasText": true
+    },
+    {
+      "id": "usda-fb-1950-sewage-and-garbage-disposal-on-the-farm-1946",
+      "title": "Sewage and Garbage Disposal on the Farm (Farmers' Bulletin No. 1950)",
+      "category": "building",
+      "publisher": "USDA",
+      "year": 1946,
+      "licence": "Public domain",
+      "licenceNote": "US government work (17 U.S.C. 105): Farmers' Bulletin 1950, written by two USDA agricultural engineers (J. W. Rockey and J. W. Simons, Bureau of Plant Industry, Soils, and Agricultural Engineering, Agricultural Research Administration) and published by the US Government Printing Office; no outside author, contractor or credited picture, no copyright notice. Proof rests on staff authorship (owner's ruling 18 Nov 2026); the document prints no public-domain statement. Host is the National Library of Medicine (NIH, .gov) digital collections, an institutional archive; the URL redirects to https://digirepo.nlm.nih.gov/ext/dw/25910700R/PDF/25910700R.pdf and answers the app's Dalvik request with the PDF. Listed on the owner's word of 30 November 2026, which overruled the reviewers' drop: it gives outdated advice (oil or kerosene on privy pits, lye in cesspools, caustic chemical closets, an asbestos pipe runner, molten lead joints, motor oil on forms).",
+      "url": "https://digirepo.nlm.nih.gov/ext/dw/25910700R/PDF/25910700R.pdf",
+      "bytes": 3891755,
+      "sha256": "98c6db77d2033e1dd1be3ed779544b166d43064d157b1d6c8c69d990bcc74c71",
+      "pages": 32,
       "hasText": true
     },
     {
@@ -1988,6 +2086,20 @@
       "sha256": "d250827b2eac65a7fd8b7b8071410df0be690cdb23fc8191f94d9bee7201af51",
       "pages": 1,
       "hasText": false
+    },
+    {
+      "id": "atsdr-when-mercury-spills-at-school-2015",
+      "title": "What to Do When Mercury Spills at School (Don't Mess with Mercury)",
+      "category": "disasters",
+      "publisher": "ATSDR",
+      "year": 2015,
+      "licence": "Public domain",
+      "licenceNote": "US government work (17 U.S.C. 105): ATSDR/CDC flier with the ATSDR logo and 'Don't Mess with Mercury' campaign mark only, no outside author, contractor or photographer credit, no copyright notice (XMP dc:creator 'CDC'). The PDF prints no public-domain statement; proof rests on staff authorship. Host is CDC's own repository stacks.cdc.gov (answers the Dalvik User-Agent). Listed on the owner's word of 30 November 2026, which overruled the reviewers' drop: it lists powdered sulfur in the spill kit, which EPA's home guidance does not recommend, and page 4's text layer is missing lines.",
+      "url": "https://stacks.cdc.gov/view/cdc/57432/cdc_57432_DS1.pdf",
+      "bytes": 482990,
+      "sha256": "d2aae59d99a8cc260a3d5211eb88a296f693607e9341aba29d75f5eca5e9210e",
+      "pages": 4,
+      "hasText": true
     },
     {
       "id": "usda-hg-158-beekeeping-for-beginners",

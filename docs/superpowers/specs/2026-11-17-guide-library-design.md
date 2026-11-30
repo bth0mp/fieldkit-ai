@@ -215,6 +215,12 @@ held guide and question:
 4. **Borderline calls kept:** the 2005 CDC bleach sheet (weaker food-surface dose than today's, not harmful), the
    2007 ATSDR carbon monoxide sheet (stale statistic), the CDC 2014 radiation infographics, NOAA Tidal Currents as
    read only, NIOSH 97-108 (its other copy credits a Deere figure; the listed copy has none).
+5. **Later the same day the owner also approved eight guides the reviewers had dropped:** five NMCPHC sheets
+   (food temperatures, coliform, Legionella, drinking-water FAQ, Giardia: stock-looking or uncredited pictures,
+   Penn State Extension passages, Navy-programme scope, a 155 F food-service figure), USDA Farmers' Bulletin 1950
+   (1946; outdated privy and cesspool advice), ATSDR When Mercury Spills at School (powdered sulfur) and CDC Eat
+   Safe Food after a Flood or Power Outage (outside-looking clip-art). Each `licenceNote` names the problem. These
+   are one-off exceptions, not a change to the rules below.
 
 Everything else above stands: printed outside credits, other organisations' logos, stock and maker images, and
 outdated safety advice still drop a guide.

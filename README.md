@@ -41,7 +41,7 @@ Fieldkit AI is free: no account, no ads, no purchases.
 
 **Answers from your guides**
 
-- A library of 159 free public-domain guides from US government agencies: first aid and
+- A library of 167 free public-domain guides from US government agencies: first aid and
   medicine, water, food, shelter, power, navigation, radio, repairs, disasters and
   farming. Read them offline, or teach them to the assistant.
 - Add your own PDFs and text files to a project. They are indexed on the phone.
