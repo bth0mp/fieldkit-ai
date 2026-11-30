@@ -201,6 +201,24 @@ public (an Internet Archive item, a hobby site) is a last resort, allowed only w
 its release statement, and its `licenceNote` says so. The recorded hash means a copy that later changes simply
 fails to download until the catalogue is rechecked.
 
+### Owner's rulings, 30 November 2026
+
+After the overnight guide loop (`.superpowers/sdd/2026-11-29-guide-loop/`, git-ignored) the owner approved every
+held guide and question:
+
+1. **A name found only in metadata does not drop a guide.** A contractor company in XMP (`pdfx:Company`), a
+   "(CTR)" staff author at a federal command, or an artist's name on embedded drawings counts as the agency's own
+   work when nothing printed on the page credits anyone outside. A printed credit still drops it.
+2. **Agency-published, agency-branded fact sheets count as staff work** even where the agency is known to use
+   contractors for the series (ATSDR ToxFAQs). Their `licenceNote` says so.
+3. **Short sheets are listed**, including one-page CDC public service announcements.
+4. **Borderline calls kept:** the 2005 CDC bleach sheet (weaker food-surface dose than today's, not harmful), the
+   2007 ATSDR carbon monoxide sheet (stale statistic), the CDC 2014 radiation infographics, NOAA Tidal Currents as
+   read only, NIOSH 97-108 (its other copy credits a Deere figure; the listed copy has none).
+
+Everything else above stands: printed outside credits, other organisations' logos, stock and maker images, and
+outdated safety advice still drop a guide.
+
 ## Catalogue
 
 `catalog/guides.json` at the repo root, imported into the app bundle and fetched from
