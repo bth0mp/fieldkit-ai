@@ -72,7 +72,7 @@ async function removeGuide(h: Opened, view: View, id: string, answer: 'Remove' |
  * The seed lands before Home first mounts: Home's Your library card starts the guide library at launch, and
  * that reads the saved records once, as the app does after a restart.
  */
-async function openLibrary(seed: (fs: Fs) => void | Promise<void> = () => {}) {
+async function openLibrary(seed: (fs: Fs) => void | Promise<void> = () => {}, expectedFetches = 1) {
   const h = await setupChatScreen({
     engine: 'llama', pdf: true, sqlite: true,
     beforeHome: async (boundary) => {
@@ -86,7 +86,7 @@ async function openLibrary(seed: (fs: Fs) => void | Promise<void> = () => {}) {
   const fetchedBeforeOpen = downloadsOf(fs, CATALOGUE_URL);
   const { GuideLibraryScreen } = require('../../../src/screens/GuideLibraryScreen');
   const view = rtl.render(React.createElement(GuideLibraryScreen, {}));
-  await waitForRefresh(h, view, fetchedBeforeOpen + 1);
+  await waitForRefresh(h, view, fetchedBeforeOpen + expectedFetches);
   return { ...h, fs, view, fetchedBeforeOpen };
 }
 
@@ -253,19 +253,20 @@ describe('Guide library (rendered)', () => {
   }, 30000);
 
   describe('on a launch with no connection', () => {
+    // A catalogue saved moments ago is fresh, so opening the library does not fetch again (once a day at most).
     const savedCatalogue = (updated: string) => async (fs: Fs) => {
       await (fs.module.writeFile as (p: string, c: string) => Promise<void>)(
         `${DIR}/catalogue.json`, JSON.stringify({ ...JSON.parse(TEST_CATALOGUE), updated }));
     };
 
     it('the bundled catalogue is shown when it is newer than the saved one', async () => {
-      const { view } = await openLibrary(savedCatalogue('2000-01-01'));
+      const { view } = await openLibrary(savedCatalogue('2000-01-01'), 0);
       expect(view.queryByText('Test knots')).toBeNull();
       expect(view.getByText(new RegExp(`^${bundledCatalogue.guides.length} guides`))).toBeTruthy();
     }, 30000);
 
     it('the saved catalogue is shown when it is newer than the bundled one', async () => {
-      const { view } = await openLibrary(savedCatalogue('2999-12-31'));
+      const { view } = await openLibrary(savedCatalogue('2999-12-31'), 0);
       expect(view.getByText('Test knots')).toBeTruthy();
       expect(view.getByText('2 guides · 0 downloaded · 0 taught')).toBeTruthy();
     }, 30000);
@@ -436,23 +437,27 @@ describe('Guide library (rendered)', () => {
     expect(view.queryByTestId('guide-teach-test-knots')).toBeNull();
   }, 30000);
 
-  it('a download cut off part-way leaves nothing behind and can be retried', async () => {
+  it('a download cut off part-way keeps its part, and a retry finishes the guide', async () => {
     const { rtl, fs, view } = await openLibrary(f => {
-      f.seedFile(`${DIR}/test-water.pdf.part`, 7);
+      f.seedFile(`${DIR}/test-gone.pdf.part`, 7);
       f.seedDownload(CATALOGUE_URL, TEST_CATALOGUE);
       f.seedDownload(KNOTS.url, { failAfter: 'partial' });
     });
-    // A part file left by an earlier run is cleaned up when the library starts.
-    expect(await exists(fs, `${DIR}/test-water.pdf.part`)).toBe(false);
+    // A part file of a guide the catalogue does not list is cleaned up when the library starts.
+    expect(await exists(fs, `${DIR}/test-gone.pdf.part`)).toBe(false);
 
     rtl.fireEvent.press(view.getByTestId('guide-download-test-knots'));
     await rtl.waitFor(() => { expect(view.getByText(DIDNT_FINISH)).toBeTruthy(); }, { timeout: 4000 });
-    expect(await exists(fs, `${DIR}/test-knots.pdf.part`)).toBe(false);
+    // The part stays so the retry can go on from it. This server ignores Range and sends the whole file again.
+    expect(await exists(fs, `${DIR}/test-knots.pdf.part`)).toBe(true);
 
     fs.seedDownload(KNOTS.url, KNOTS_BODY);
     rtl.fireEvent.press(view.getByTestId('guide-download-test-knots'));
     await rtl.waitFor(() => { expect(view.getByTestId('guide-open-test-knots')).toBeTruthy(); }, { timeout: 4000 });
     expect(view.queryByText(DIDNT_FINISH)).toBeNull();
+    const retry = (fs.module.downloadFile as jest.Mock).mock.calls.filter(([o]) => o.fromUrl === KNOTS.url).at(-1)![0];
+    expect(retry.headers).toEqual({ Range: `bytes=${Buffer.byteLength('partial')}-` });
+    expect(await exists(fs, `${DIR}/test-knots.pdf.part`)).toBe(false);
   }, 30000);
 
   it('a second tap while downloading does not start a second download', async () => {
@@ -764,10 +769,10 @@ describe('Guide library (rendered)', () => {
     expect(view.getByText('Assistant knows this')).toBeTruthy();
   }, 30000);
 
-  it('Download all asks first, downloads every guide not on the phone, and a failure does not stop the rest', async () => {
+  it('Download all asks first, downloads every guide not on the phone, and the first download that cannot finish ends it', async () => {
     const h = await openLibrary(f => {
       f.seedDownload(CATALOGUE_URL, TEST_CATALOGUE);
-      // Test knots comes first and has no connection; Test water downloads.
+      // Test knots comes first and has no connection; Test water would download.
       f.seedDownload(WATER.url, WATER_BODY);
     });
     const { rtl, view, fs } = h;
@@ -778,14 +783,15 @@ describe('Guide library (rendered)', () => {
     expect(view.getByText(`2 guides, ${formatBytes(KNOTS.bytes + WATER.bytes)} in all. They download one at a time.`)).toBeTruthy();
     rtl.fireEvent.press(view.getAllByText('Download').at(-1)!); // the sheet's, drawn after the rows
 
-    await rtl.waitFor(() => { expect(view.getByLabelText('Open Test water')).toBeTruthy(); }, { timeout: 4000 });
+    await rtl.waitFor(() => { expect(view.getByText('No connection. 0 of 2 downloaded.')).toBeTruthy(); }, { timeout: 4000 });
     expect(view.getByText(DIDNT_FINISH)).toBeTruthy();
-    expect(view.getByText('2 guides · 1 downloaded · 0 taught')).toBeTruthy();
+    expect(view.getByText('2 guides · 0 downloaded · 0 taught')).toBeTruthy();
+    expect(downloadsOf(fs, WATER.url)).toBe(0);
 
-    // Once the connection is back, Download all fetches the one that failed and then goes away.
+    // Once the connection is back, Download all fetches both and then goes away.
     fs.seedDownload(KNOTS.url, KNOTS_BODY);
     rtl.fireEvent.press(view.getByText('Download all'));
-    await rtl.waitFor(() => { expect(view.getByText(`1 guide, ${formatBytes(KNOTS.bytes)} in all. They download one at a time.`)).toBeTruthy(); });
+    await rtl.waitFor(() => { expect(view.getByText(`2 guides, ${formatBytes(KNOTS.bytes + WATER.bytes)} in all. They download one at a time.`)).toBeTruthy(); });
     rtl.fireEvent.press(view.getAllByText('Download').at(-1)!); // the sheet's, drawn after the rows
     await rtl.waitFor(() => { expect(view.getByText('2 guides · 2 downloaded · 0 taught')).toBeTruthy(); }, { timeout: 4000 });
     expect(view.queryByText('Download all')).toBeNull();

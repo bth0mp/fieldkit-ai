@@ -540,17 +540,21 @@ describe('RemoteServersScreen', () => {
       });
     });
 
-    it('adds discovered servers and shows summary alert', async () => {
+    it('offers a discovered server and adds it only when the user taps Add', async () => {
       mockDiscoverLANServers.mockResolvedValue([
         { endpoint: 'http://192.168.1.10:11434', type: 'ollama', name: 'Ollama (192.168.1.10)' }, // NOSONAR
       ]);
-      const { getByText } = render(<RemoteServersScreen />);
+      const { getByText, getByTestId } = render(<RemoteServersScreen />);
       fireEvent.press(getByText('Scan Network'));
+      await waitFor(() => {
+        expect(mockShowAlert).toHaveBeenCalledWith('Server found', expect.stringContaining('Ollama (192.168.1.10)'), expect.any(Array));
+      });
+      expect(remoteServerManager.addServer).not.toHaveBeenCalled();
+      fireEvent.press(getByTestId('alert-button-Add'));
       await waitFor(() => {
         expect(remoteServerManager.addServer).toHaveBeenCalledWith(
           expect.objectContaining({ endpoint: 'http://192.168.1.10:11434' }), // NOSONAR
         );
-        expect(mockShowAlert).toHaveBeenCalledWith('Discovery Complete', expect.stringContaining('1 server'));
       });
     });
 

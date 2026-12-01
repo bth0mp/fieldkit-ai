@@ -30,7 +30,7 @@ tags:
 - runFlow:
     when:
       visible:
-        text: "YOURS"
+        text: "OFFLINE"
     commands:
       - evalScript: "${console.log('SELECTION - Skip onboarding')}"
       - tapOn:

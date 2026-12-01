@@ -141,13 +141,15 @@ export const GuideLibraryScreen: React.FC = () => {
   const saved = useGuideLibraryStore(s => s.saved);
   const refreshing = useGuideLibraryStore(s => s.refreshing);
   const downloadingAll = useGuideLibraryStore(s => s.downloadingAll);
+  const batch = useGuideLibraryStore(s => s.batch);
+  const batchNote = useGuideLibraryStore(s => s.batchNote);
   const kiwixCount = useKiwixStore(s => Object.keys(s.files).length);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [alertState, setAlertState] = useState<AlertState>(initialAlertState);
 
   useEffect(() => {
-    guideLibraryService.init().then(() => guideLibraryService.refresh());
+    guideLibraryService.init().then(() => guideLibraryService.refreshIfStale());
   }, []);
   // Back from another screen: the user may have deleted a taught guide's document or the project there.
   useFocusEffect(useCallback(() => { guideLibraryService.reconcile(); }, []));
@@ -243,10 +245,22 @@ export const GuideLibraryScreen: React.FC = () => {
               </View>
             </TouchableOpacity>
             <Text style={styles.summary}>{`${total} ${total === 1 ? 'guide' : 'guides'} · ${onPhone} downloaded · ${taught} taught`}</Text>
-            {(downloadingAll || pending.length > 0) && (
-              <Button title={downloadingAll ? 'Downloading all…' : 'Download all'} size="small" variant="outline"
-                disabled={downloadingAll} testID="guide-library-download-all" style={styles.downloadAll}
+            {downloadingAll && (
+              <View style={styles.batchRow}>
+                <Text style={styles.batchText} testID="guide-library-batch" accessibilityLiveRegion="polite">
+                  {batch ? `Downloading ${Math.min(batch.done + 1, batch.total)} of ${batch.total}` : 'Downloading'}
+                </Text>
+                <Button title="Stop" size="small" variant="outline" testID="guide-library-stop"
+                  accessibilityLabel="Stop downloading" onPress={() => guideLibraryService.stopBatch()} />
+              </View>
+            )}
+            {!downloadingAll && pending.length > 0 && (
+              <Button title="Download all" size="small" variant="outline"
+                testID="guide-library-download-all" style={styles.downloadAll}
                 icon={<Icon name="download" size={14} color={colors.text} />} onPress={confirmDownloadAll} />
+            )}
+            {!downloadingAll && batchNote !== null && (
+              <Text style={styles.note} testID="guide-library-batch-note" accessibilityLiveRegion="polite">{batchNote}</Text>
             )}
             {taught >= SLOW_SEARCH_TAUGHT_GUIDES && (
               <Text style={styles.note}>The assistant searches every guide it has learned. More guides make answers slower.</Text>

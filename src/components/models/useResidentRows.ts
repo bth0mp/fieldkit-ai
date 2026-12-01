@@ -16,6 +16,9 @@ import type { Resident, ResidentType } from '../../services/modelResidency/polic
  *  (ModelsManagerSheet → useResidentRows → ModelsManagerSheet). The sheet re-exports it. */
 export type ModelRowType = 'text' | 'image' | 'voice' | 'speech';
 
+/** The manager has no subscription, so the sheet reads it this often while it is visible. */
+const RESIDENT_POLL_MS = 1000;
+
 /** Sheet row → residency type. Voice is the TTS output engine; Speech is the Whisper STT input. */
 const ROW_RESIDENT_TYPE: Record<ModelRowType, ResidentType> = {
   text: 'text',
@@ -40,14 +43,14 @@ export function useResidentRows(active: boolean): Partial<Record<ModelRowType, R
   );
   useEffect(() => {
     if (!active) return;
-    // Keeps the old object when no row changed, so a screen reading it does not re-render every 300 ms.
+    // Keeps the old object when no row changed, so a screen reading it does not re-render every second.
     const tick = () => setByRow(prev => {
       const next = residentsByRow(modelResidencyManager.getResidents());
       const rows = Object.keys(ROW_RESIDENT_TYPE) as ModelRowType[];
       return rows.every(row => prev[row]?.key === next[row]?.key && prev[row]?.sizeMB === next[row]?.sizeMB) ? prev : next;
     });
     tick();
-    const id = setInterval(tick, 300);
+    const id = setInterval(tick, RESIDENT_POLL_MS);
     return () => clearInterval(id);
   }, [active]);
   return byRow;

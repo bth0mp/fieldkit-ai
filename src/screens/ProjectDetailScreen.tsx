@@ -116,6 +116,8 @@ export const ProjectDetailScreen: React.FC = () => {
 
   const renderChatRightActions = (conversation: Conversation) => (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Delete ${conversation.title}`}
       style={styles.deleteAction}
       onPress={() => handleDeleteChat(conversation)}
     >
@@ -175,7 +177,7 @@ export const ProjectDetailScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['top']} testID="project-detail-screen">
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={() => navigation.goBack()} style={styles.backButton}>
           <Icon name="arrow-left" size={20} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
@@ -186,7 +188,7 @@ export const ProjectDetailScreen: React.FC = () => {
           </View>
           <Text style={styles.headerTitle} numberOfLines={1}>{project.name}</Text>
         </View>
-        <TouchableOpacity onPress={() => navigation.navigate('ProjectEdit', { projectId })} style={styles.editButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit project" onPress={() => navigation.navigate('ProjectEdit', { projectId })} style={styles.editButton}>
           <Icon name="edit-2" size={16} color={colors.textSecondary} />
         </TouchableOpacity>
       </View>

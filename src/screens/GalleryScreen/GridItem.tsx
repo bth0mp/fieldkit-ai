@@ -28,6 +28,8 @@ export const GalleryGridItem: React.FC<GalleryGridItemProps> = ({
   return (
     <AnimatedEntry index={index} staggerMs={40} maxItems={15}>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={isSelectMode ? (isSelected ? 'Deselect image' : 'Select image') : 'Open image'}
         style={styles.gridItem}
         onPress={onPress}
         onLongPress={onLongPress}

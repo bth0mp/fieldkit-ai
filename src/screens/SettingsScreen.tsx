@@ -40,6 +40,8 @@ type NavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
+const THEME_LABELS = { system: 'System', light: 'Light', dark: 'Dark', night: 'Night (red)' } as const;
+
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const focusTrigger = useFocusTrigger();
@@ -124,15 +126,23 @@ export const SettingsScreen: React.FC = () => {
         {/* Theme Selector */}
         <AnimatedEntry index={0} staggerMs={40} trigger={focusTrigger}>
           <View style={styles.themeToggleRow}>
-            <Text style={styles.themeToggleLabel}>Appearance</Text>
+            <View>
+              <Text style={styles.themeToggleLabel}>Appearance</Text>
+              <Text style={styles.themeToggleCurrent}>{THEME_LABELS[themeMode]}</Text>
+            </View>
             <View style={styles.themeSelector}>
               {([
                 { mode: 'system' as const, icon: 'monitor' },
                 { mode: 'light' as const, icon: 'sun' },
                 { mode: 'dark' as const, icon: 'moon' },
+                { mode: 'night' as const, icon: 'eye-off' },
               ]).map(({ mode, icon }) => (
                 <TouchableOpacity
                   key={mode}
+                  testID={`theme-${mode}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={THEME_LABELS[mode]}
+                  accessibilityState={{ selected: themeMode === mode }}
                   style={[
                     styles.themeSelectorOption,
                     themeMode === mode && styles.themeSelectorOptionActive,
@@ -201,7 +211,7 @@ export const SettingsScreen: React.FC = () => {
 
         <SegmentedRow<'off' | 'on'>
           label="Field mode"
-          description="Saves battery. Shorter memory, no image generation. Applies the next time a model loads."
+          description="Saves battery. Shorter memory, no image generation. A loaded model restarts to apply it."
           options={[{ id: 'off', label: 'Off' }, { id: 'on', label: 'On' }]}
           current={fieldMode ? 'on' : 'off'}
           onSelect={(id) => fieldModeService.set(id === 'on')}
@@ -306,6 +316,7 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
     flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const,
     backgroundColor: colors.surface, borderRadius: 8, padding: SPACING.md, marginBottom: SPACING.lg, ...shadows.small,
   },
+  themeToggleCurrent: { ...TYPOGRAPHY.bodySmall, color: colors.textMuted, marginTop: 2 },
   themeToggleLabel: { ...TYPOGRAPHY.body, color: colors.text },
   themeSelector: { flexDirection: 'row' as const, backgroundColor: colors.surfaceLight, borderRadius: 8, padding: 3, gap: 2 },
   themeSelectorOption: { width: 34, height: 30, borderRadius: 6, alignItems: 'center' as const, justifyContent: 'center' as const },

@@ -403,12 +403,14 @@ interface ModelCardActionsProps {
 
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
 
-function ActionButton({ icon, color, haptic, onPress, disabled, testID, styles }: {
-  icon: string; color: string; haptic: string; onPress: () => void;
+function ActionButton({ icon, color, haptic, label, onPress, disabled, testID, styles }: {
+  icon: string; color: string; label: string; haptic: string; onPress: () => void;
   disabled?: boolean; testID?: string; styles: ReturnType<typeof createStyles>;
 }) {
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
       style={styles.iconButton}
       onPress={() => { triggerHaptic(haptic as any); onPress(); }}
       disabled={disabled}
@@ -433,7 +435,7 @@ function DownloadedActions({ isActive, testID, colors, styles, onSelect, selectD
           <ActivityIndicator size="small" color={colors.warning} />
         </View>
       ) : (
-        onRepairVision && <ActionButton icon="tool" color={colors.warning} haptic="impactLight" onPress={onRepairVision} testID={tid('repair-vision')} styles={styles} />
+        onRepairVision && <ActionButton label="Repair vision" icon="tool" color={colors.warning} haptic="impactLight" onPress={onRepairVision} testID={tid('repair-vision')} styles={styles} />
       )}
       {!isActive && onSelect && (
         <TouchableOpacity
@@ -448,7 +450,7 @@ function DownloadedActions({ isActive, testID, colors, styles, onSelect, selectD
           <Text style={styles.useButtonText}>Use</Text>
         </TouchableOpacity>
       )}
-      {onDelete && <ActionButton icon="trash-2" color={colors.error} haptic="notificationWarning" onPress={onDelete} styles={styles} />}
+      {onDelete && <ActionButton label="Delete model" icon="trash-2" color={colors.error} haptic="notificationWarning" onPress={onDelete} styles={styles} />}
     </>
   );
 }
@@ -462,10 +464,10 @@ export const ModelCardActions: React.FC<ModelCardActionsProps> = ({
   const tid = (suffix: string) => testID ? `${testID}-${suffix}` : undefined;
 
   if (isDownloading && onCancel) {
-    return <ActionButton icon="x" color={colors.error} haptic="notificationWarning" onPress={onCancel} testID={tid('cancel')} styles={styles} />;
+    return <ActionButton label="Cancel download" icon="x" color={colors.error} haptic="notificationWarning" onPress={onCancel} testID={tid('cancel')} styles={styles} />;
   }
   if (!isDownloaded && onDownload) {
-    return <ActionButton icon="download" color={colors.primary} haptic="impactLight" onPress={onDownload} disabled={!isCompatible} testID={tid('download')} styles={styles} />;
+    return <ActionButton label="Download" icon="download" color={colors.primary} haptic="impactLight" onPress={onDownload} disabled={!isCompatible} testID={tid('download')} styles={styles} />;
   }
   if (isDownloaded) {
     return <DownloadedActions isActive={isActive} testID={testID} colors={colors} styles={styles} modelName={modelName} onSelect={onSelect} selectDisabled={selectDisabled} onDelete={onDelete} onRepairVision={onRepairVision} isRepairingVision={isRepairingVision} />;

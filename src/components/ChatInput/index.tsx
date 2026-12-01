@@ -21,7 +21,8 @@ import { useAppStore } from '../../stores';
 import { useUiModeStore } from '../../stores';
 
 interface ChatInputProps {
-  onSend: (message: string, attachments?: MediaAttachment[], imageMode?: ImageModeState) => void;
+  /** Returns false when the send was refused (its reason is shown), so the composer keeps the text and attachments. */
+  onSend: (message: string, attachments?: MediaAttachment[], imageMode?: ImageModeState) => boolean | void;
   onStop?: () => void;
   disabled?: boolean;
   isGenerating?: boolean;
@@ -191,7 +192,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     logger.log(`[COMPOSER-SM] handleSend canSend=${canSend} disabled=${disabled} hasText=${message.trim().length > 0} attachments=${attachments.length} imageMode=${imageMode}`);
     if (!canSend) return;
     triggerHaptic('impactMedium');
-    onSend(message.trim(), attachments.length > 0 ? attachments : undefined, imageMode);
+    if (onSend(message.trim(), attachments.length > 0 ? attachments : undefined, imageMode) === false) return;
     setMessage('');
     clearAttachments();
     inputRef.current?.focus();
@@ -265,6 +266,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   const actionButton = canSend ? (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel="Send message"
       testID="send-button"
       style={styles.circleButton}
       onPress={handleSend}
@@ -273,6 +276,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     </TouchableOpacity>
   ) : isGenerating && onStop ? (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel="Stop generating"
       testID="stop-button"
       style={[styles.circleButton, styles.circleButtonStop]}
       onPress={handleStop}

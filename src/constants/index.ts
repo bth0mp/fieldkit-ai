@@ -105,32 +105,32 @@ If asked about yourself, you can mention you're a local AI assistant that priori
 // Onboarding slides
 export const ONBOARDING_SLIDES = [
   {
-    id: 'freedom',
-    keyword: 'YOURS',
-    title: 'Your AI.\nNo Strings Attached.',
+    id: 'offline',
+    keyword: 'OFFLINE',
+    title: 'An assistant that\nworks with no signal.',
     description:
-      'No subscriptions, no sign-ups, no company reading your chats. An AI that lives on your device and answers to no one else.',
+      'The AI runs on your phone. Ask a question in the field, on a trail or in a storm, with no network at all.',
   },
   {
-    id: 'magic',
-    keyword: 'MAGIC',
-    title: 'Just Talk.\nIt Figures Out the Rest.',
+    id: 'guides',
+    keyword: 'GUIDES',
+    title: 'Answers from\nreal guides.',
     description:
-      'Describe an image \u2014 it creates one. Show it a photo \u2014 it understands. Attach a document \u2014 it reads it. One conversation, no modes, no friction.',
+      'Add free public-domain guides to the app. When you ask, it answers from them and names the page, so you can check it.',
   },
   {
-    id: 'create',
-    keyword: 'CREATE',
-    title: 'Say It Simply.\nGet Something Stunning.',
+    id: 'kit',
+    keyword: 'KIT',
+    title: 'A field kit that\nneeds no model.',
     description:
-      'Type \u201Cimagine a cat on the moon\u201D and watch your words become a vivid image in seconds. AI enhances your ideas automatically \u2014 no prompt engineering needed.',
+      'First aid timers, signals, calculators and checklists open at once, even before you download an AI model.',
   },
   {
-    id: 'hardware',
-    keyword: 'READY',
-    title: 'Powered\nYour Way.',
+    id: 'private',
+    keyword: 'PRIVATE',
+    title: 'It stays\non your phone.',
     description:
-      'Run models on your phone with Metal and Neural Engine acceleration \u2014 or connect to powerful models already on your home network. We\u2019ll find the best setup for you.',
+      'Your chats and files are not sent anywhere. You can lock the app with a passcode.\n\nAnswers can be wrong. In an emergency, call for help first.',
   },
 ];
 

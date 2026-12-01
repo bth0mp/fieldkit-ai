@@ -47,6 +47,8 @@ export const RecentConversations: React.FC<Props> = ({
 
   const renderRightActions = (conversation: Conversation) => (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Delete ${conversation.title}`}
       style={styles.deleteAction}
       onPress={() => onDeleteConversation(conversation)}
       testID="delete-conversation-button"

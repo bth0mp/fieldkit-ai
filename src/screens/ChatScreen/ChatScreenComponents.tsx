@@ -28,7 +28,7 @@ export const NoModelScreen: React.FC<{
   <SafeAreaView style={styles.container} edges={['top']}>
     <View style={styles.header}>
       <View style={styles.headerRow}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" style={styles.backButton} onPress={() => navigation.goBack()}>
           <Icon name="arrow-left" size={20} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.headerLeft}>
@@ -82,7 +82,7 @@ export const ChatHeader: React.FC<{
 }> = ({ styles, colors, activeConversation, activeProject, navigation, modelLabel, onOpenModels, setShowSettingsPanel, setShowProjectSelector, isRemote }) => (
   <View style={styles.header}>
     <View style={styles.headerRow}>
-      <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" style={styles.backButton} onPress={() => navigation.goBack()}>
         <Icon name="arrow-left" size={20} color={colors.text} />
       </TouchableOpacity>
       <View style={styles.headerLeft}>
@@ -113,7 +113,7 @@ export const ChatHeader: React.FC<{
       </View>
       <View style={styles.headerActions}>
         <AttachStep index={16}>
-          <TouchableOpacity style={styles.iconButton} onPress={() => setShowSettingsPanel(true)} testID="chat-settings-icon">
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Chat settings" style={styles.iconButton} onPress={() => setShowSettingsPanel(true)} testID="chat-settings-icon">
             <Icon name="sliders" size={16} color={colors.textSecondary} />
           </TouchableOpacity>
         </AttachStep>
@@ -204,7 +204,7 @@ export const ImageProgressIndicator: React.FC<{
                 {imageGenerationProgress.step}/{imageGenerationProgress.totalSteps}
               </Text>
             )}
-            <TouchableOpacity style={styles.imageStopButton} onPress={onStop}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Stop image generation" style={styles.imageStopButton} onPress={onStop}>
               <Icon name="x" size={16} color={colors.error} />
             </TouchableOpacity>
           </View>

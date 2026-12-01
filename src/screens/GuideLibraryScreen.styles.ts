@@ -33,6 +33,13 @@ export const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
   },
   summary: { ...TYPOGRAPHY.bodySmall, color: colors.textSecondary, paddingTop: SPACING.md },
   downloadAll: { alignSelf: 'flex-start' as const, marginTop: SPACING.sm },
+  batchRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'space-between' as const,
+    marginTop: SPACING.sm,
+  },
+  batchText: { ...TYPOGRAPHY.bodySmall, color: colors.textSecondary },
   kiwixRow: { marginTop: SPACING.md, marginBottom: 0 },
   sectionTitle: {
     ...TYPOGRAPHY.label,

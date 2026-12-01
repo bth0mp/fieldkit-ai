@@ -35,7 +35,7 @@ tags:
 - runFlow:
     when:
       visible:
-        text: "YOURS"
+        text: "OFFLINE"
     commands:
       - evalScript: "${console.log('IMG_ATTACH - Skip onboarding')}"
       - tapOn:

@@ -20,6 +20,10 @@ import { imageBackendLabel } from '../../utils/imageBackend';
 import { authorOfModelId } from '../../services/curatedLiteRTRegistry';
 import { setImageDownloadOps } from '../../services/modelDownloadService/providers/imageProvider';
 import { useEffect } from 'react';
+import { isActiveStatus } from '../../utils/downloadStatus';
+
+/** How often the download list asks the native side while something is downloading or waiting. */
+const RECONCILE_POLL_MS = 2000;
 
 export interface UseDownloadManagerResult {
   activeItems: DownloadItem[];
@@ -170,12 +174,19 @@ export function useDownloadManager(): UseDownloadManagerResult {
     // On the light poll, also reconcile the concurrency accounting against the native
     // truth so a leaked slot (e.g. a folded mmproj sidecar) is reclaimed and a stuck
     // Queued download starts — without waiting for a new start to trigger it.
-    const reconcileAndRefresh = () => { backgroundDownloadService.reconcileActiveIds().catch(() => {}); refresh(); };
+    // It asks the native side only while a download is in progress or waiting, and not as often.
+    const reconcileAndRefresh = () => {
+      const inProgress = Object.values(useDownloadStore.getState().downloads).some(d => isActiveStatus(d.status))
+        || backgroundDownloadService.getQueuedItems().length > 0;
+      if (!inProgress) return;
+      backgroundDownloadService.reconcileActiveIds().catch(() => {});
+      refresh();
+    };
     refresh();
     // The service owns the queue and notifies on every control op (incl. cancelling a
     // queued start), so a cancel drops the "Queued" row immediately, not on the poll.
     const unsubscribe = modelDownloadService.subscribe(refresh);
-    const t = setInterval(reconcileAndRefresh, 1000);
+    const t = setInterval(reconcileAndRefresh, RECONCILE_POLL_MS);
     return () => { unsubscribe(); clearInterval(t); };
     // Mount once: the subscription already fires on every store change (that's what
     // drains the queue) and the interval covers the rest. Depending on `downloads` here

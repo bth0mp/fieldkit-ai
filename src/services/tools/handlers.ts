@@ -13,7 +13,13 @@ import { sunTimes } from './sunTools';
 import { distanceBearing } from './distanceTools';
 import { dateMath } from './dateTools';
 import { spellOut } from './spellTools';
+import { quickReference } from './quickReferenceTool';
+import { openGuide } from './guideTools';
 import logger from '../../utils/logger';
+import { isOffline } from '../networkStatus';
+import { isPrivateUrl, redirectTarget } from './urlGuard';
+
+const NO_CONNECTION_MESSAGE = 'There is no internet connection right now, so this cannot be looked up online. Answer from what you already know.';
 
 function makeResult(call: ToolCall, start: number, opts: { content: string; error?: string }): ToolResult {
   return { toolCallId: call.id, name: call.name, content: opts.content, error: opts.error, durationMs: Date.now() - start };
@@ -34,7 +40,15 @@ export async function executeToolCall(call: ToolCall): Promise<ToolResult> {
   }
 }
 
+/** Tools that only read what is on this phone. */
+const READERS = new Map<string, (call: ToolCall) => string | Promise<string>>([
+  ['quick_reference', quickReference],
+  ['open_guide', openGuide],
+]);
+
 async function dispatchTool(call: ToolCall): Promise<string> {
+  const reader = READERS.get(call.name);
+  if (reader) return reader(call);
   switch (call.name) {
     case 'web_search': {
       const q = requireString(call, 'query');
@@ -72,6 +86,7 @@ async function dispatchTool(call: ToolCall): Promise<string> {
 }
 
 async function handleWebSearch(query: string): Promise<string> {
+  if (isOffline()) return NO_CONNECTION_MESSAGE;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
 
@@ -239,13 +254,29 @@ async function handleGetDeviceInfo(infoType = 'all'): Promise<string> {
   return parts.join('\n\n');
 }
 
-/** Block SSRF: reject private/loopback/link-local/cloud-metadata URLs. */
-function isPrivateUrl(url: string): boolean {
-  const m = url.match(/^https?:\/\/([^/:]+)/i);
-  if (!m) return false;
-  const h = m[1].toLowerCase();
-  return h === 'localhost' || h === '[::1]' || h === 'metadata.google.internal'
-    || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.|169\.254\.)/.test(h);
+const MAX_REDIRECTS = 5;
+const BLOCKED_MESSAGE = 'Blocked: cannot fetch private/local network URLs';
+
+/**
+ * Fetches a page, following redirects by hand so every hop is checked against the private-address filter.
+ * ponytail: React Native's fetch may ignore redirect: 'manual' on Android (OkHttp follows on its own). Then the
+ * request to a private address may still be sent, but the final response.url is checked here and the body is
+ * never returned to the model.
+ */
+async function fetchPublic(startUrl: string, init: RequestInit): Promise<{ response: Response; url: string }> {
+  let url = startUrl;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (isPrivateUrl(url)) throw new Error(BLOCKED_MESSAGE);
+    const response = await fetch(url, { ...init, redirect: 'manual' });
+    const landed = typeof response.url === 'string' ? response.url : '';
+    if (landed && landed !== url && isPrivateUrl(landed)) throw new Error(BLOCKED_MESSAGE);
+    const status = typeof response.status === 'number' ? response.status : 200;
+    if (status < 300 || status >= 400 || status === 304) return { response, url };
+    const next = redirectTarget(url, response.headers?.get?.('location'));
+    if (!next) return { response, url };
+    url = next;
+  }
+  throw new Error('Too many redirects');
 }
 
 function nodeToText(node: any): string {
@@ -287,19 +318,20 @@ function htmlToMarkdown(html: string): string {
 }
 
 async function handleReadUrl(rawUrl: string): Promise<string> {
+  if (isOffline()) return NO_CONNECTION_MESSAGE;
   const MAX_CHARS = 4000;
   // Strip surrounding quotes/angle brackets that models sometimes emit
   let url = rawUrl.trim();
   while (url.length > 0 && '"\'<> '.includes(url[0])) url = url.slice(1);
   while (url.length > 0 && '"\'<> '.includes(url[url.length - 1])) url = url.slice(0, -1);
   if (!/^https?:\/\//i.test(url)) throw new Error('Invalid URL: must start with http:// or https://');
-  if (isPrivateUrl(url)) throw new Error('Blocked: cannot fetch private/local network URLs');
+  if (isPrivateUrl(url)) throw new Error(BLOCKED_MESSAGE);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
     // On-device fetch + parse (privacy-preserving — no third-party proxy)
-    const response = await fetch(url, {
+    const { response } = await fetchPublic(url, {
       signal: controller.signal,
       headers: {
         'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',

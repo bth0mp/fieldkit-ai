@@ -606,12 +606,20 @@ export function isAnyGenerationRunning(): boolean {
     || imageGenerationService.getState().isGenerating;
 }
 export type SendCall = { text: string; attachments?: MediaAttachment[]; imageMode?: 'auto' | 'force' | 'disabled'; startGeneration: (convId: string, text: string) => Promise<void>; setDebugInfo: SetState<any> };
+/**
+ * Whether a send is taken up: a refused one shows its reason here, synchronously, so the composer can keep what
+ * the person typed. A send that has to wait (another reply is being written, the model is still loading) is taken
+ * up: it is queued or stashed, so nothing is lost.
+ */
+export function admitSend(deps: GenerationDeps, attachments?: MediaAttachment[]): boolean {
+  if (!deps.hasActiveModel) { deps.setAlertState(showAlert('No Model Selected', 'Please select a model first.')); return false; }
+  // Vision gate (shared with resend): never send an image to a model that can't do vision.
+  return !blockedImageForNonVisionModel(deps, attachments);
+}
 export async function handleSendFn(deps: GenerationDeps, call: SendCall): Promise<void> {
   const { text, attachments, imageMode = 'auto', startGeneration } = call;
   abortPreload(); // user acted — stop background warming so it can't block them
-  if (!deps.hasActiveModel) { deps.setAlertState(showAlert('No Model Selected', 'Please select a model first.')); return; }
-  // Vision gate (shared with resend): never send an image to a model that can't do vision.
-  if (blockedImageForNonVisionModel(deps, attachments)) return;
+  if (!admitSend(deps, attachments)) return;
   callHook(HOOKS.audioStop); // stop stale TTS on the new turn (not a streaming-flag effect — see useChatScreen)
   await modelResidencyManager.reclaimSttForGeneration(); // free idle Whisper before LLM+TTS so they don't OOM on tight devices
   let targetConversationId = deps.activeConversationId;

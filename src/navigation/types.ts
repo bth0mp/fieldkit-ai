@@ -18,6 +18,7 @@ export type RootStackParamList = {
   Checklists: { listId?: string } | undefined;
   Calculators: undefined;
   FirstAid: undefined;
+  Compass: undefined;
   EditHome: undefined;
   HomeSearch: undefined;
   DocumentPreview: { filePath: string; fileName: string; fileSize: number };

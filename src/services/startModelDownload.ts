@@ -3,6 +3,7 @@ import { mmProjLocalName } from './modelManager/download';
 import { useDownloadStore, isActiveStatus } from '../stores/downloadStore';
 import { useAppStore } from '../stores';
 import { makeModelKey } from '../utils/modelKey';
+import { notEnoughSpaceMessage } from './downloadSpace';
 import type { ModelFile, DownloadedModel } from '../types';
 
 /** Placeholder downloadId for a row that exists only to represent the QUEUED state
@@ -66,6 +67,16 @@ export async function startModelDownload(
       mmProjFileSize: file.mmProjFile.size,
     }),
   });
+
+  // Refuse, with a clear message, a file that cannot fit on the phone — the native worker only
+  // finds out once the job has started. The queued row is published first (above) so the tap
+  // is acknowledged at once; it is dropped again when there is no room.
+  const noRoom = await notEnoughSpaceMessage(file.size + (file.mmProjFile?.size ?? 0));
+  if (noRoom) {
+    useDownloadStore.getState().remove(modelKey);
+    opts.onError?.(new Error(noRoom));
+    return;
+  }
 
   // Until the real native start begins, the failure target is the queued placeholder row.
   let currentDownloadId: string | undefined = queuedPlaceholderId(modelKey);

@@ -125,6 +125,8 @@ export const OrphanedFilesSection: React.FC<Props> = ({ onStorageChange }) => {
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Orphaned Files</Text>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Scan for orphaned files"
             style={styles.scanButton}
             onPress={scanForOrphanedFiles}
             disabled={isScanning}
@@ -158,6 +160,8 @@ export const OrphanedFilesSection: React.FC<Props> = ({ onStorageChange }) => {
                   </Text>
                 </View>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete ${file.name}`}
                   style={styles.deleteButton}
                   onPress={() => handleDeleteFile(file)}
                   disabled={isDeleting === file.path}

@@ -221,14 +221,10 @@ describe('OnboardingScreen', () => {
     expect(getByTestId('onboarding-next')).toBeTruthy();
   });
 
-  it('kicks off LAN discovery on mount', async () => {
+  it('does not scan the network or add a server on its own', async () => {
     const { act: reactAct } = require('@testing-library/react-native');
     mockDiscoverLANServers.mockResolvedValue([
-      {
-        endpoint: 'http://192.168.1.10:11434',
-        type: 'ollama',
-        name: 'Ollama (192.168.1.10)',
-      },
+      { endpoint: 'http://192.168.1.10:11434', type: 'ollama', name: 'Ollama (192.168.1.10)' },
     ]);
 
     render(<OnboardingScreen navigation={navigation} />);
@@ -238,49 +234,8 @@ describe('OnboardingScreen', () => {
       await Promise.resolve();
     });
 
-    expect(mockDiscoverLANServers).toHaveBeenCalled();
-    expect(mockAddServer).toHaveBeenCalledWith({
-      name: 'Ollama (192.168.1.10)',
-      endpoint: 'http://192.168.1.10:11434',
-      providerType: 'openai-compatible',
-    });
-  });
-
-  it('does not add duplicate servers during LAN discovery', async () => {
-    const { act: reactAct } = require('@testing-library/react-native');
-    const {
-      useRemoteServerStore,
-    } = require('../../../src/stores/remoteServerStore');
-    useRemoteServerStore.getState.mockReturnValue({
-      servers: [{ endpoint: 'http://192.168.1.10:11434' }],
-    });
-    mockDiscoverLANServers.mockResolvedValue([
-      { endpoint: 'http://192.168.1.10:11434', type: 'ollama', name: 'Ollama' },
-    ]);
-
-    render(<OnboardingScreen navigation={navigation} />);
-
-    await reactAct(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
+    expect(mockDiscoverLANServers).not.toHaveBeenCalled();
     expect(mockAddServer).not.toHaveBeenCalled();
-  });
-
-  it('handles LAN discovery errors gracefully', async () => {
-    const { act: reactAct } = require('@testing-library/react-native');
-    mockDiscoverLANServers.mockRejectedValue(new Error('Network error'));
-
-    render(<OnboardingScreen navigation={navigation} />);
-
-    await reactAct(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    // Should not throw — error is caught
-    expect(mockDiscoverLANServers).toHaveBeenCalled();
   });
 
   it('shows no upstream maker credit', () => {

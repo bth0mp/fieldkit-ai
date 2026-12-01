@@ -16,8 +16,8 @@ describe('Tool Registry', () => {
   // AVAILABLE_TOOLS
   // ========================================================================
   describe('AVAILABLE_TOOLS', () => {
-    it('has exactly 15 tools with correct IDs', () => {
-      expect(AVAILABLE_TOOLS).toHaveLength(15);
+    it('has exactly 17 tools with correct IDs', () => {
+      expect(AVAILABLE_TOOLS).toHaveLength(17);
 
       const ids = AVAILABLE_TOOLS.map(t => t.id);
       expect(ids).toEqual([
@@ -36,6 +36,8 @@ describe('Tool Registry', () => {
         'distance_bearing',
         'date_math',
         'phonetic_morse',
+        'quick_reference',
+        'open_guide',
       ]);
     });
 
@@ -106,6 +108,8 @@ describe('Tool Registry', () => {
         distance_bearing: false,
         date_math: false,
         phonetic_morse: false,
+        quick_reference: false,
+        open_guide: false,
       });
     });
 

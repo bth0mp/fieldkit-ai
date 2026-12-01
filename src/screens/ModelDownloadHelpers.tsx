@@ -84,18 +84,22 @@ export const ServerCard: React.FC<{
 
 export const NetworkSection: React.FC<{
   servers: RemoteServer[];
+  /** Servers a scan found that the user has not added yet. Tapping Connect on one adds it. */
+  foundServers?: RemoteServer[];
   discoveredModels: Record<string, RemoteModel[]>;
   connectingServerId: string | null;
   connectedServerId: string | null;
   isCheckingNetwork: boolean;
   isScanning: boolean;
   onConnectServer: (server: RemoteServer) => void;
+  onConnectFoundServer?: (server: RemoteServer) => void;
   onScanNetwork: () => void;
   onAddManually: () => void;
   colors: ThemeColors;
-}> = ({ servers, discoveredModels, connectingServerId, connectedServerId, isCheckingNetwork, isScanning, onConnectServer, onScanNetwork, onAddManually, colors }) => {
+}> = ({ servers, foundServers = [], discoveredModels, connectingServerId, connectedServerId, isCheckingNetwork, isScanning, onConnectServer, onConnectFoundServer, onScanNetwork, onAddManually, colors }) => {
   const styles = networkSectionStyles(colors);
   const hasServers = servers.length > 0;
+  const hasFound = foundServers.length > 0;
   const busy = isCheckingNetwork || isScanning;
 
   return (
@@ -121,7 +125,24 @@ export const NetworkSection: React.FC<{
         />
       ))}
 
-      {!isCheckingNetwork && !hasServers && (
+      {hasFound && (
+        <>
+          <Text style={styles.emptyText}>Found on your network. Tap Connect to add one.</Text>
+          {foundServers.map((server) => (
+            <ServerCard
+              key={server.id}
+              server={server}
+              modelCount={0}
+              isConnecting={connectingServerId === server.id}
+              isConnected={false}
+              onConnect={() => onConnectFoundServer?.(server)}
+              colors={colors}
+            />
+          ))}
+        </>
+      )}
+
+      {!isCheckingNetwork && !hasServers && !hasFound && (
         <>
           <Text style={styles.emptyText}>
             No servers found. Make sure you're on the same WiFi network as your Ollama or LM Studio server, then scan or add it manually.

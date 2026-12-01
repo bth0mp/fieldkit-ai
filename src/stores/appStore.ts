@@ -81,7 +81,7 @@ type AppSettings = {
   fieldMode: boolean;
 };
 
-type ThemeMode = 'system' | 'light' | 'dark';
+type ThemeMode = 'system' | 'light' | 'dark' | 'night';
 
 interface AppState {
   themeMode: ThemeMode;

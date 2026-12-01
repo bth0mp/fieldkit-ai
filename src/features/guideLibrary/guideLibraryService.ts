@@ -10,6 +10,9 @@ import {
   deleteFromKnowledgeBase, GUIDE_LIBRARY_DIR, guidePath, reconcileDisk, removeQuietly, saveRecords,
 } from './guideLibraryDisk';
 import { appLockService } from '../../services/appLockService';
+import { isOffline } from '../../services/networkStatus';
+import { guardedDownload, stopActiveDownload } from './guardedDownload';
+import { headerOf, joinTail, rangeHeaders, replaceFile, resumeOffset, sizeOf } from './resumeFile';
 
 export { GUIDE_LIBRARY_DIR } from './guideLibraryDisk';
 
@@ -22,13 +25,13 @@ const FAILED = "Couldn't download this guide. Try again.";
 /** Any download that did not finish: no connection, a read timeout, a TLS error, a full disk. */
 const DIDNT_FINISH = "The download didn't finish. Check your connection and try again.";
 const NO_SPACE = 'Not enough free space for this guide.';
+const NO_CONNECTION = 'No connection. Connect to the internet and try again.';
+/** The catalogue is fetched on opening the library at most this often. The refresh button always fetches. */
+const CATALOGUE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** What a stopped download returns instead of an error: nothing to show, the part stays for next time. */
+const STOPPED = 'stopped';
 /** Room kept free beyond a guide's own size before its download starts. */
 const FREE_SPACE_MARGIN_BYTES = 5 * 1024 * 1024;
-/** Government hosts are slow to answer and to send: the library's 5 s and 15 s defaults cut them off. */
-const CONNECTION_TIMEOUT_MS = 30000;
-const READ_TIMEOUT_MS = 60000;
-/** At most two progress events a second, even from a server that sends no length (one event per 8 KB read). */
-const PROGRESS_INTERVAL_MS = 500;
 const OPEN_FAILED = "Couldn't open this guide.";
 const REMOVE_FAILED = "Couldn't remove this guide. Try again.";
 const TEACH_FAILED = "Couldn't teach this guide to the assistant. Try again.";
@@ -87,12 +90,6 @@ const forget = (id: string) => {
   downloaded = rest;
 };
 
-/** moveFile fails on iOS when the destination exists, so clear it first. */
-async function replaceFile(from: string, to: string): Promise<void> {
-  if (await RNFS.exists(to)) await RNFS.unlink(to);
-  await RNFS.moveFile(from, to);
-}
-
 /**
  * The saved (last fetched) catalogue or the bundled one, whichever was updated later: after an app update the
  * bundled list can be newer than the last fetch. A tie goes to the saved one.
@@ -117,7 +114,7 @@ async function loadSavedCatalogue(): Promise<Catalogue> {
 async function runInit(): Promise<boolean> {
   await RNFS.mkdir(GUIDE_LIBRARY_DIR);
   const catalogue = await loadSavedCatalogue();
-  const kept = await reconcileDisk();
+  const kept = await reconcileDisk(catalogue.guides);
   downloaded = kept;
   store.setState(s => {
     const guides: Record<string, GuideState> = {};
@@ -197,48 +194,6 @@ async function reconcile(): Promise<void> {
   if (await init()) await applyKnowledgeBase();
 }
 
-type GuardedResult = { statusCode: number } | 'too-big' | 'failed';
-interface GuardedDownload { fromUrl: string; toFile: string; maxBytes: number; onProgress?: (bytesWritten: number) => void }
-
-/**
- * Download `fromUrl` to `toFile`, stopping as soon as the server declares (begin) or sends (progress) more
- * than `maxBytes`. Callbacks that arrive after the job settled are ignored.
- */
-async function guardedDownload({ fromUrl, toFile, maxBytes, onProgress }: GuardedDownload): Promise<GuardedResult> {
-  let jobId: number | undefined;
-  let tooBig = false;
-  let settled = false;
-  const stop = () => {
-    tooBig = true;
-    if (jobId !== undefined) RNFS.stopDownload(jobId);
-  };
-  const job = RNFS.downloadFile({
-    fromUrl,
-    toFile,
-    connectionTimeout: CONNECTION_TIMEOUT_MS,
-    readTimeout: READ_TIMEOUT_MS,
-    progressInterval: PROGRESS_INTERVAL_MS,
-    progressDivider: 5,
-    begin: ({ contentLength }) => { if (!settled && !tooBig && contentLength > maxBytes) stop(); },
-    progress: ({ bytesWritten, contentLength }) => {
-      if (settled || tooBig) return;
-      if (contentLength > maxBytes || bytesWritten > maxBytes) stop();
-      else onProgress?.(bytesWritten);
-    },
-  });
-  jobId = job.jobId;
-  // A callback that ran before the job id was known could not stop the job itself.
-  if (tooBig) RNFS.stopDownload(jobId);
-  try {
-    const { statusCode } = await job.promise;
-    return tooBig ? 'too-big' : { statusCode };
-  } catch {
-    return tooBig ? 'too-big' : 'failed';
-  } finally {
-    settled = true;
-  }
-}
-
 /** Fetch the catalogue from the repo. Anything that fails to download or validate is ignored. */
 async function refresh(): Promise<void> {
   if (store.getState().refreshing) return;
@@ -264,6 +219,23 @@ async function refresh(): Promise<void> {
   }
 }
 
+/**
+ * What the library does on opening: fetch the catalogue unless the phone is offline or the saved one was fetched
+ * within the last day. The refresh button calls `refresh` and always fetches.
+ */
+async function refreshIfStale(): Promise<void> {
+  if (isOffline() || !(await init())) return;
+  try {
+    if (await RNFS.exists(CATALOGUE_FILE)) {
+      const fetchedAt = new Date((await RNFS.stat(CATALOGUE_FILE)).mtime).getTime();
+      if (Date.now() - fetchedAt < CATALOGUE_MAX_AGE_MS && Date.now() >= fetchedAt) return;
+    }
+  } catch (error) {
+    logger.warn('[GuideLibrary] could not tell when the catalogue was fetched, fetching', error);
+  }
+  await refresh();
+}
+
 /** False when the phone has less free space than `bytes` and a margin. If that cannot be told, the download goes ahead. */
 async function hasRoomFor(bytes: number): Promise<boolean> {
   try {
@@ -274,37 +246,68 @@ async function hasRoomFor(bytes: number): Promise<boolean> {
   }
 }
 
-/** Download to `<id>.pdf.part`. Returns the user-facing error, or null once the file matches `entry`. */
+/** True when the user stopped the batch: the download running now gives up and keeps what it has. */
+let stopRequested = false;
+
+/**
+ * Download to `<id>.pdf.part`, going on from a part left by a download that did not finish when the server honours a
+ * Range request. Returns the user-facing error (or STOPPED), or null once the file matches `entry`. A part is left
+ * on the phone only after DIDNT_FINISH or STOPPED; the caller deletes it for every other error.
+ */
 async function fetchChecked(entry: GuideEntry, part: string): Promise<string | null> {
-  if (!(await hasRoomFor(entry.bytes))) return NO_SPACE;
-  const result = await guardedDownload({
-    fromUrl: entry.url, toFile: part, maxBytes: entry.bytes,
-    onProgress: bytesWritten => setGuide(entry.id, { phase: 'downloading', progress: Math.min(1, bytesWritten / entry.bytes) }),
-  });
-  if (result === 'too-big') return MISMATCH;
-  if (result === 'failed') return DIDNT_FINISH;
-  // On Android a non-2xx response resolves with its status and writes no file.
-  if (result.statusCode !== 200) return FAILED;
-  if ((await RNFS.stat(part)).size !== entry.bytes) return MISMATCH;
-  if ((await RNFS.hash(part, 'sha256')) !== entry.sha256) return MISMATCH;
-  return null;
+  const tail = `${part}.tail`;
+  try {
+    const partSize = await sizeOf(part);
+    const offset = resumeOffset(partSize, entry.bytes);
+    if (partSize > 0 && offset === 0) await removeQuietly(part);
+    if (!(await hasRoomFor(entry.bytes - offset))) return NO_SPACE;
+    await removeQuietly(tail);
+    let status = 0;
+    let contentRange: string | undefined;
+    const result = await guardedDownload({
+      fromUrl: entry.url, toFile: offset > 0 ? tail : part, maxBytes: entry.bytes, headers: rangeHeaders(offset),
+      onBegin: (code, headers) => { status = code; contentRange = headerOf(headers, 'content-range'); },
+      onProgress: bytesWritten => {
+        const done = (status === 206 ? offset : 0) + bytesWritten;
+        setGuide(entry.id, { phase: 'downloading', progress: Math.min(1, done / entry.bytes) });
+      },
+    });
+    if (result === 'too-big') return MISMATCH;
+    // A resumed answer, even a cut-off one, goes onto the part. The server may also have sent the whole file.
+    if (offset > 0 && !(await joinTail({ status, offset, contentRange, part, tail })) && result !== 'failed') return FAILED;
+    if (stopRequested) return STOPPED;
+    if (result === 'failed') return DIDNT_FINISH;
+    // On Android a non-2xx response resolves with its status and writes no file.
+    if (result.statusCode !== 200 && !(offset > 0 && result.statusCode === 206)) return FAILED;
+    if ((await RNFS.stat(part)).size !== entry.bytes) return MISMATCH;
+    if ((await RNFS.hash(part, 'sha256')) !== entry.sha256) return MISMATCH;
+    return null;
+  } finally {
+    await removeQuietly(tail);
+  }
 }
 
-/** Download a listed guide and keep it only if its size and SHA-256 match the catalogue entry. */
-async function download(id: string): Promise<void> {
-  if (phaseOf(id) !== 'none') return;
+/**
+ * Download a listed guide and keep it only if its size and SHA-256 match the catalogue entry. Resolves with the
+ * error shown on the guide's row, or null when it was kept, skipped or stopped.
+ */
+async function download(id: string): Promise<string | null> {
+  if (phaseOf(id) !== 'none') return null;
   const entry = store.getState().catalogue.guides.find(g => g.id === id);
-  if (!entry) return;
+  if (!entry) return null;
   // Kept while in flight, so a refresh that drops the guide shows it as no longer listed instead of hiding it.
   downloading = { ...downloading, [id]: entry };
   setGuide(id, { phase: 'downloading', progress: 0 });
   const part = `${GUIDE_LIBRARY_DIR}/${id}.pdf.part`;
   let error: string | null = FAILED;
+  let stopped = false;
   // Without a finished init the saved records are not loaded, and saving now would overwrite them.
   if (await init()) {
     try {
       error = await fetchChecked(entry, part);
-      if (!error) {
+      stopped = error === STOPPED;
+      if (stopped) error = null;
+      else if (!error) {
         await replaceFile(part, guidePath(id));
         downloaded = { ...downloaded, [id]: entry };
         await saveDownloaded();
@@ -316,7 +319,8 @@ async function download(id: string): Promise<void> {
       forget(id);
       await removeQuietly(guidePath(id));
     } finally {
-      if (error) await removeQuietly(part);
+      // After a download that did not finish, the part stays so the next try can go on from it.
+      if (error && error !== DIDNT_FINISH) await removeQuietly(part);
     }
   }
   // By now `downloaded` holds the guide only if it was kept. A refresh while downloading may have dropped it from
@@ -324,32 +328,57 @@ async function download(id: string): Promise<void> {
   const stillDownloading = { ...downloading };
   delete stillDownloading[id];
   downloading = stillDownloading;
-  setGuideAndDelisted(id, error ? { phase: 'none', error } : { phase: 'downloaded' });
+  setGuideAndDelisted(id, error || stopped ? { phase: 'none', error: error ?? undefined } : { phase: 'downloaded' });
+  return error;
 }
 
 /**
  * Download every listed guide not on the phone, one after another, so each free-space check sees the guides before
- * it and the slow government hosts get one request at a time. A failed guide keeps its error and the rest go on.
- * ponytail: no stop button; add one if people start it on a metered connection by mistake.
+ * it and the slow government hosts get one request at a time. A guide that fails for another reason keeps its error
+ * and the rest go on. With no connection, or after the first download that could not finish, the batch ends with a
+ * note saying so. `stopBatch` ends it too.
  */
 async function downloadAll(): Promise<void> {
   if (store.getState().downloadingAll) return;
+  if (isOffline()) {
+    store.setState({ batchNote: NO_CONNECTION });
+    return;
+  }
   const wanted = new Set(toDownload(store.getState()).map(g => g.id));
-  store.setState({ downloadingAll: true, batch: { total: wanted.size, done: 0 } });
+  stopRequested = false;
+  store.setState({ downloadingAll: true, batch: { total: wanted.size, done: 0 }, batchNote: null });
+  let kept = 0;
+  let note: string | null = null;
   try {
     for (const { id } of store.getState().catalogue.guides) {
-      await download(id);
-      if (wanted.has(id)) store.setState(s => (s.batch ? { batch: { ...s.batch, done: s.batch.done + 1 } } : s));
+      if (stopRequested) break;
+      const error = await download(id);
+      if (!wanted.has(id)) continue;
+      if (!error && phaseOf(id) !== 'none') kept += 1;
+      store.setState(s => (s.batch ? { batch: { ...s.batch, done: s.batch.done + 1 } } : s));
+      if (error === DIDNT_FINISH || (error && isOffline())) {
+        note = `No connection. ${kept} of ${wanted.size} downloaded.`;
+        break;
+      }
     }
+    if (stopRequested) note = `Stopped. ${kept} of ${wanted.size} downloaded.`;
   } finally {
-    store.setState({ downloadingAll: false, batch: null });
+    stopRequested = false;
+    store.setState({ downloadingAll: false, batch: null, batchNote: note });
   }
 }
 
-/** Open a downloaded guide in the phone's PDF viewer. */
-async function open(id: string): Promise<void> {
+/** End "Download all": the guide downloading now stops (its part is kept) and no further guide starts. */
+function stopBatch(): void {
+  if (!store.getState().downloadingAll) return;
+  stopRequested = true;
+  stopActiveDownload();
+}
+
+/** Open a downloaded guide in the phone's PDF viewer. Resolves with the error shown on its row, or null. */
+async function open(id: string): Promise<string | null> {
   const phase = phaseOf(id);
-  if (phase === 'none' || phase === 'downloading') return;
+  if (phase === 'none' || phase === 'downloading') return null;
   let error: string | undefined;
   try {
     appLockService.openingSystemScreen();
@@ -361,6 +390,7 @@ async function open(id: string): Promise<void> {
   // The guide may have been removed while the viewer was open.
   const now = stateOf(store.getState().guides, id);
   if (now && now.phase !== 'none' && now.error !== error) setGuide(id, { phase: now.phase, error });
+  return error ?? null;
 }
 
 async function teachNow(id: string, entry: GuideEntry): Promise<void> {
@@ -451,4 +481,4 @@ async function remove(id: string): Promise<void> {
 }
 
 /** Owns the guide library: the catalogue, each guide's file on disk and its state in the store. */
-export const guideLibraryService = { init, reconcile, refresh, download, downloadAll, open, remove, teach, unteach };
+export const guideLibraryService = { init, reconcile, refresh, refreshIfStale, download, downloadAll, stopBatch, open, remove, teach, unteach };

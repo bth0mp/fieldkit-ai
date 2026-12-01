@@ -16,62 +16,12 @@ import { MessageSources } from './components/MessageSources';
 import { ToolsSentCollapsible } from './components/ToolsSentCollapsible';
 import { MessageOverlays } from './components/MessageOverlays';
 import { MarkdownText } from '../MarkdownText';
+import { getToolIcon, getToolLabel } from './toolRow';
 import { formatTime, formatDuration, buildMessageData } from './utils';
 import { ThinkingBlock } from './components/ThinkingBlock';
 import type { ChatMessageProps } from './types';
 import type { Message } from '../../types';
-
-function getToolIcon(toolName?: string): string {
-  switch (toolName) {
-    case 'web_search': return 'globe';
-    case 'calculator': return 'hash';
-    case 'get_current_datetime': return 'clock';
-    case 'get_device_info': return 'smartphone';
-    case 'draft_email': return 'mail';
-    case 'read_calendar_events': return 'calendar';
-    case 'create_calendar_event': return 'calendar';
-    case 'convert_units': return 'repeat';
-    case 'convert_coordinates': return 'map-pin';
-    case 'sun_times': return 'sun';
-    case 'distance_bearing': return 'compass';
-    case 'date_math': return 'calendar';
-    case 'phonetic_morse': return 'radio';
-    default: return 'tool';
-  }
-}
-
-/** Tools whose answer is one short line: the row shows the answer itself, or these words if it came back empty. */
-// A Map, not a plain object: the model picks the tool name, and "constructor" or "__proto__" must not find anything.
-const ANSWER_IS_THE_LABEL = new Map([
-  ['calculator', 'Calculated'],
-  ['convert_units', 'Converted'],
-  ['convert_coordinates', 'Grid reference'],
-  ['sun_times', 'Sun times'],
-  ['distance_bearing', 'Distance and bearing'],
-  ['date_math', 'Date worked out'],
-  ['phonetic_morse', 'Spelled out'],
-]);
-
-function getToolLabel(toolName?: string, content?: string): string {
-  const whenEmpty = toolName ? ANSWER_IS_THE_LABEL.get(toolName) : undefined;
-  // An answer of several lines (both readings of a grid reference, a spelling and its Morse) is labelled by
-  // its first; the row opens to show the rest.
-  if (whenEmpty) return content?.split('\n')[0] || whenEmpty;
-  switch (toolName) {
-    case 'web_search': {
-      const queryMatch = content ? /^No results found for "([^"]+)"/.exec(content) : null;
-      if (queryMatch) return `Searched: "${queryMatch[1]}" (no results)`;
-      return 'Web search result';
-    }
-    case 'get_current_datetime': return 'Retrieved date/time';
-    case 'get_device_info': return 'Retrieved device info';
-    case 'draft_email': return 'Email draft';
-    case 'read_calendar_events': return 'Calendar';
-    case 'create_calendar_event': return 'New event';
-    default: return toolName || 'Tool result';
-  }
-}
-
+import { toolLinkFor, type ToolLink } from '../../services/tools/toolLinks';
 
 type ToolResultBubbleProps = {
   /** Stable identity for persisting expanded state across the streaming→finalized
@@ -83,12 +33,14 @@ type ToolResultBubbleProps = {
   durationLabel: string;
   content: string;
   hasDetails: boolean;
+  link: ToolLink | null;
+  onOpenToolLink?: (link: ToolLink) => void;
   styles: ReturnType<typeof createStyles>;
   colors: any;
 };
 
 const ToolResultBubbleInner: React.FC<ToolResultBubbleProps> = ({
-  stableKey, toolIcon, toolLabel, toolName, durationLabel, content, hasDetails, styles, colors,
+  stableKey, toolIcon, toolLabel, toolName, durationLabel, content, hasDetails, link, onOpenToolLink, styles, colors,
 }) => {
   const [expanded, toggle] = useAccordionExpanded(`tool-result:${stableKey}`);
   return (
@@ -116,6 +68,18 @@ const ToolResultBubbleInner: React.FC<ToolResultBubbleProps> = ({
           <MarkdownText dimmed>{content}</MarkdownText>
         </View>
       )}
+      {link && onOpenToolLink && (
+        <TouchableOpacity
+          testID="tool-link-chip"
+          style={styles.toolLinkChip}
+          onPress={() => onOpenToolLink(link)}
+          accessibilityRole="button"
+          accessibilityLabel={link.label}
+        >
+          <Icon name={link.kind === 'card' ? 'grid' : 'book-open'} size={13} color={colors.primary} />
+          <Text style={styles.toolLinkChipText}>{link.label}</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 };
@@ -138,7 +102,7 @@ const RoutedToolsRow: React.FC<{ message: Message; isUser: boolean; isStreaming?
   return <ToolsSentCollapsible names={names} stableKey={message.id} styles={styles} colors={colors} />;
 };
 
-const ToolResultMessage: React.FC<{ message: Message; styles: any; colors: any }> = ({ message, styles, colors }) => {
+const ToolResultMessage: React.FC<{ message: Message; onOpenToolLink?: (link: ToolLink) => void; styles: any; colors: any }> = ({ message, onOpenToolLink, styles, colors }) => {
   const toolIcon = getToolIcon(message.toolName);
   const toolLabel = getToolLabel(message.toolName, message.content);
   const durationLabel = message.generationTimeMs == null ? '' : ` (${message.generationTimeMs}ms)`;
@@ -146,7 +110,12 @@ const ToolResultMessage: React.FC<{ message: Message; styles: any; colors: any }
   // Prefer toolCallId (carried on every tool-result message and stable across the
   // streaming→finalized remount); fall back to the message id.
   const stableKey = message.toolCallId || message.id;
-  return <ToolResultBubble stableKey={stableKey} toolIcon={toolIcon} toolLabel={toolLabel} toolName={message.toolName || 'unknown'} durationLabel={durationLabel} content={message.content} hasDetails={hasDetails} styles={styles} colors={colors} />;
+  // Memoized row: its link and handler stay the same across renders (the handler is a fresh function each time).
+  const link = React.useMemo(() => toolLinkFor(message.toolName, message.content), [message.toolName, message.content]);
+  const latest = React.useRef(onOpenToolLink);
+  latest.current = onOpenToolLink;
+  const openLink = React.useCallback((l: ToolLink) => latest.current?.(l), []);
+  return <ToolResultBubble stableKey={stableKey} toolIcon={toolIcon} toolLabel={toolLabel} toolName={message.toolName || 'unknown'} durationLabel={durationLabel} content={message.content} hasDetails={hasDetails} link={link} onOpenToolLink={onOpenToolLink && openLink} styles={styles} colors={colors} />;
 };
 
 const ToolCallMessage: React.FC<{ message: Message; styles: any; colors: any }> = ({ message, styles, colors }) => (
@@ -342,6 +311,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   animateEntry = false,
   metaExtra,
   onOpenSource,
+  onOpenToolLink,
 }) => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -428,7 +398,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     return <SystemInfoMessage content={displayContent} styles={styles}
       alertState={alertState} onCloseAlert={() => setAlertState(hideAlert())} />;
   }
-  if (message.role === 'tool') return <ToolResultMessage message={message} styles={styles} colors={colors} />;
+  if (message.role === 'tool') return <ToolResultMessage message={message} onOpenToolLink={onOpenToolLink} styles={styles} colors={colors} />;
   if (message.role === 'assistant' && message.toolCalls?.length) {
     return <ToolCallWithThinking message={message} showThinking={showThinking}
       onToggle={() => setShowThinking(!showThinking)} styles={styles} colors={colors} />;

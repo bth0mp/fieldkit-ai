@@ -100,10 +100,9 @@ describe('T095 — server + model configured → tap Continue → routes into th
     resetStores();
     // Fresh remote-server slate so the added server is the only row.
     useRemoteServerStore.setState({ servers: [], serverHealth: {}, discoveredModels: {} });
-    // Onboarding slides already done + NO on-device model downloaded → the initial route is the remaining
-    // onboarding step, 'ModelDownload' (per AppNavigator's initial-route logic). This is BOOT state, not a
-    // fabrication of the tested outcome — the outcome (skipping to Main) is produced by the gestures below.
-    useAppStore.setState({ hasCompletedOnboarding: true, downloadedModels: [], deviceInfo: createDeviceInfo() });
+    // First run, NO on-device model downloaded: the app opens on the onboarding slides, and skipping them leads to
+    // the remaining onboarding step, 'ModelDownload'. The outcome (skipping to Main) is produced by the gestures below.
+    useAppStore.setState({ hasCompletedOnboarding: false, downloadedModels: [], deviceInfo: createDeviceInfo() });
   });
 
   it('lands on the main app (Home) and the ModelDownload onboarding step is gone after Continue', async () => {
@@ -113,6 +112,9 @@ describe('T095 — server + model configured → tap Continue → routes into th
         <AppNavigator />
       </NavigationContainer>,
     );
+
+    // Real gesture: skip the slides, as a first-time user would.
+    fireEvent.press(await waitFor(() => ui.getByTestId('onboarding-skip'), { timeout: 4000 }));
 
     // Pre-condition: we ARE on the remaining onboarding step and NOT yet in the app.
     await waitFor(() => { expect(ui.queryByTestId('model-download-screen')).not.toBeNull(); }, { timeout: 4000 });

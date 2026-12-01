@@ -26,6 +26,7 @@ import { restoreQueuedDownloads } from './src/services/restoreQueuedDownloads';
 import { clearEarlierLeftovers } from './src/services/earlierIds';
 import { deleteLeftoverRecordings } from './src/services/recordingSweep';
 import { startLoadPolicySync } from './src/services/loadPolicySync';
+import { startPowerSaving } from './src/services/powerSaving';
 import { registerCoreDownloadProviders } from './src/services/modelDownloadService/registerProviders';
 import { useDownloadListeners } from './src/hooks/useDownloads';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -237,6 +238,7 @@ function App() {
       // manager (single owner of the runtime load policy) now that settings are
       // hydrated, and keep it in sync for the app's lifetime.
       startLoadPolicySync();
+      startPowerSaving();
 
       // Download-state recovery runs OFF the boot gate (fire-and-forget, order preserved
       // inside recoverDownloadState below): with many WorkManager downloads mid-flight the

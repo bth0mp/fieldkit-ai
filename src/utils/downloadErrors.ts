@@ -103,7 +103,7 @@ export function toUserMessage(reason?: string, code?: string): string {
 
 const RETRYABLE_CODES = new Set([
   'network_lost', 'network_timeout', 'server_unavailable', 'download_interrupted',
-  'http_416', 'http_429', 'empty_response', 'unknown_error',
+  'http_416', 'http_429', 'empty_response', 'unknown_error', 'disk_full',
 ]);
 
 export function isRetryable(reasonCode?: string): boolean {

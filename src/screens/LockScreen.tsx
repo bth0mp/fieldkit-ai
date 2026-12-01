@@ -174,7 +174,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({ onUnlock }) => {
         <View style={styles.footer}>
           <Icon name="shield" size={20} color={colors.textMuted} />
           <Text style={styles.footerText}>
-            Your data is protected and stored locally
+            Stored only on this phone. The lock keeps others out of the app; it does not encrypt your chats.
           </Text>
         </View>
       </KeyboardAvoidingView>

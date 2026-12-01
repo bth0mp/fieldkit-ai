@@ -17,7 +17,7 @@ import { useGeneratingConversationId } from '../../hooks/useGenerationSession';
 import { Message, MediaAttachment, Project, DownloadedModel, DebugInfo, RemoteModel } from '../../types';
 import { RootStackParamList } from '../../navigation/types';
 import { ensureModelLoadedFn, ensureTextModelForChatFn, initiateModelLoad, useChatImageModelEffects, useChatModelStateSync } from './useChatModelActions';
-import { startGenerationFn, handleSendFn, handleStopFn, handleSelectProjectFn, dispatchGenerationFn, type PendingMessage } from './useChatGenerationActions';
+import { startGenerationFn, handleSendFn, admitSend, handleStopFn, handleSelectProjectFn, dispatchGenerationFn, type PendingMessage } from './useChatGenerationActions';
 import { handleRetryMessageFn, handleEditMessageFn, handleDeleteConversationFn, handleGenerateImageFromMsgFn } from './useChatMessageHandlers';
 import { getDisplayMessages } from './types';
 import { saveImageToGallery } from './useSaveImage';
@@ -353,8 +353,12 @@ export const useChatScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeModelInfo.modelId, activeModelInfo.isRemote, settings, activeModel?.engine]);
 
-  const handleSend = (text: string, attachments?: MediaAttachment[], imageMode?: 'auto' | 'force' | 'disabled') =>
+  // True when the send was taken up; a refused one has shown its reason, and the composer keeps the text.
+  const handleSend = (text: string, attachments?: MediaAttachment[], imageMode?: 'auto' | 'force' | 'disabled'): boolean => {
+    if (!admitSend(genDeps, attachments)) return false;
     handleSendFn(genDeps, { text, attachments, imageMode, startGeneration, setDebugInfo });
+    return true;
+  };
   useSendFirstMessage(route.params?.firstMessage, activeConversationId, handleSend);
 
   // A message that waited for a text model goes out once the chat is in front again with one in use: Use on the Models

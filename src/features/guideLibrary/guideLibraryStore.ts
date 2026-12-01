@@ -19,6 +19,8 @@ export interface GuideLibraryState {
   downloadingAll: boolean;
   /** While "Download all" runs: how many guides it set out to fetch and how many have finished (failed ones too). */
   batch: { total: number; done: number } | null;
+  /** Why the last "Download all" ended early (no connection, or stopped), in words for the user. */
+  batchNote: string | null;
   /** The guide being indexed right now. Other guides in phase 'teaching' are waiting their turn. */
   learning: string | null;
 }
@@ -79,5 +81,6 @@ export const useGuideLibraryStore = create<GuideLibraryState>(() => ({
   refreshing: false,
   downloadingAll: false,
   batch: null,
+  batchNote: null,
   learning: null,
 }));

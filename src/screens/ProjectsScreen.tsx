@@ -64,6 +64,8 @@ export const ProjectsScreen: React.FC = () => {
 
   const renderRightActions = (project: Project) => (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Delete ${project.name}`}
       style={styles.deleteAction}
       onPress={() => handleDeleteProject(project)}
     >

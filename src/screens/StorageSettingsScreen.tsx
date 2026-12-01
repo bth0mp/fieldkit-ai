@@ -90,6 +90,8 @@ export const StorageSettingsScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Back"
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
@@ -210,6 +212,8 @@ export const StorageSettingsScreen: React.FC = () => {
                   </Text>
                 </View>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Clear download #${entry.downloadId}`}
                   style={styles.deleteButton}
                   onPress={() => handleClearStaleDownload(entry.modelKey)}
                 >

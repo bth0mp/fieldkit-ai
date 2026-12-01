@@ -36,6 +36,8 @@ import { LITERT_FILE_META, LITERT_RECOMMENDED_MODEL, LITERT_PARENT_RECOMMENDED }
 import { modelManager } from '../../services';
 import { OfflineNotice } from './OfflineNotice';
 import { modelDownloadService } from '../../services/modelDownloadService';
+import { useFreeBytes } from '../../hooks/useFreeBytes';
+import { fileSpaceNote } from '../../services/downloadSpace';
 import { uniformDownloadId } from '../../services/modelDownloadService/uniformId';
 
 function hasNonSortFilters(fs: FilterState): boolean {
@@ -146,6 +148,7 @@ const ModelDetailView: React.FC<DetailProps> = ({
   }, [selectedModel.id, modelFiles]);
 
   const storeDownloads = useDownloadStore(state => state.downloads);
+  const freeBytes = useFreeBytes();
 
   const getFileCardState = (item: ModelFile) => {
     const modelKey = makeModelKey(selectedModel.id, item.name);
@@ -206,6 +209,7 @@ const ModelDetailView: React.FC<DetailProps> = ({
         downloadProgress={s.progress?.progress}
         downloadBytes={s.progress && !s.hasFailed ? { downloaded: s.progress.bytesDownloaded, total: s.progress.totalBytes } : undefined}
         isRepairingVision={s.repairingVision}
+        spaceNote={fileSpaceNote(item, !!s.downloaded || !!s.progress, freeBytes)}
         isCompatible={!fileExceedsBudget(item.size, ramGB)} runAnswer={textRunAnswer(item, { dirty: !!liteRTMeta })} testID={`file-card-${index}`}
         isActive={isInUse(s.downloadedModel)}
         onSelect={chooseHandler(s.downloadedModel)}
@@ -226,7 +230,7 @@ const ModelDetailView: React.FC<DetailProps> = ({
   return (
     <View testID="model-detail-screen" style={styles.flex1}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} testID="model-detail-back" style={styles.backButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} testID="model-detail-back" style={styles.backButton}>
           <Icon name="arrow-left" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.title, styles.flex1]} numberOfLines={1}>{selectedModel.name}</Text>
@@ -395,6 +399,8 @@ export const TextModelsTab: React.FC<Props> = (props) => {
           testID="search-input"
         />
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={textFiltersVisible ? 'Hide filters' : 'Show filters'}
           style={[styles.filterToggle, filterToggleActive && styles.filterToggleActive]}
           onPress={() => setTextFiltersVisible(v => !v)}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}

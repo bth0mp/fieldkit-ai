@@ -2,7 +2,7 @@
  * First aid (rendered): the Kit tab opens a First aid screen with a CPR beat and tourniquet clocks. The beat
  * counts 1 to 30 at 110 a minute, clicks and buzzes each beat, then shows "2 breaths" for 4 seconds before the
  * next cycle. "Tourniquet on" starts a clock with the time it went on (24-hour) and the time since; removing one
- * asks first. The screen stays on while open, and leaving it stops the beat.
+ * asks first. The screen stays on only while the beat or a clock is running, and leaving it stops the beat.
  *
  * Real AppNavigator in a real NavigationContainer (the global stub of useNavigation is lifted), the real Kit and
  * First aid screens, the beat service and the clock store. Device leaves only: installNativeBoundary (the
@@ -35,8 +35,32 @@ describe('First aid (rendered)', () => {
   beforeEach(() => { (Vibration.vibrate as jest.Mock).mockClear(); });
   afterEach(() => { jest.useRealTimers(); });
 
-  it('keeps the screen on while open, prints what the guide says, and lets it sleep again on leaving', async () => {
+  it('lets the screen sleep and runs no timer while nothing is running, and keeps it on once a clock or the beat is', async () => {
     const { rtl, ui, boundary } = await openFirstAid();
+    const awake = () => boundary.screen.setKeepScreenOn.mock.calls.filter(c => c[0] === true).length;
+    expect(awake()).toBe(0);
+    const clockTick = jest.spyOn(global, 'setInterval');
+    const ticks = () => clockTick.mock.calls.filter(c => c[1] === 15000).length;
+    expect(ticks()).toBe(0);
+
+    rtl.fireEvent.press(ui.getByText('Tourniquet on'));
+    expect(boundary.screen.setKeepScreenOn).toHaveBeenLastCalledWith(true);
+    expect(ticks()).toBe(1);
+
+    rtl.fireEvent.press(ui.getByLabelText('Remove tourniquet 1'));
+    rtl.fireEvent.press(ui.getByText('Remove'));
+    expect(boundary.screen.setKeepScreenOn).toHaveBeenLastCalledWith(false);
+    clockTick.mockRestore();
+
+    rtl.fireEvent.press(ui.getByText('Start'));
+    expect(boundary.screen.setKeepScreenOn).toHaveBeenLastCalledWith(true);
+    rtl.fireEvent.press(ui.getByText('Stop'));
+    expect(boundary.screen.setKeepScreenOn).toHaveBeenLastCalledWith(false);
+  }, 40000);
+
+  it('prints what the guide says, lets the screen sleep on leaving, and stops the beat', async () => {
+    const { rtl, ui, boundary } = await openFirstAid();
+    rtl.fireEvent.press(ui.getByText('Start'));
     expect(boundary.screen.setKeepScreenOn).toHaveBeenLastCalledWith(true);
 
     for (const line of [

@@ -85,7 +85,8 @@ async function mountLibrary(h: Opened): Promise<View> {
   const { GuideLibraryScreen } = require('../../../src/screens/GuideLibraryScreen');
   const view = h.rtl.render(h.React.createElement(GuideLibraryScreen, {}));
   await h.rtl.waitFor(() => {
-    expect(downloadsOf(h.boundary.fs!, CATALOGUE_URL)).toBe(before + 1);
+    // The first open fetches the catalogue; opening again within a day does not.
+    expect(downloadsOf(h.boundary.fs!, CATALOGUE_URL)).toBe(Math.max(before, 1));
     expect(view.getByTestId('guide-library-refresh')).not.toBeBusy();
   }, { timeout: 4000 });
   return view;

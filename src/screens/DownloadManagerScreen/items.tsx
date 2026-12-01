@@ -100,6 +100,8 @@ export const ActiveDownloadCard: React.FC<ActiveDownloadCardProps> = ({ item, on
         </View>
         {item.status !== 'failed' && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`Cancel ${item.fileName}`}
             style={styles.cancelButton}
             testID="remove-download-button"
             onPress={() => onRemove(item)}
@@ -215,6 +217,8 @@ export const CompletedDownloadCard: React.FC<CompletedDownloadCardProps> = ({ it
         </View>
         {needsVisionRepair && !isRepairingVision && onRepairVision && (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={`Repair ${item.fileName}`}
             style={styles.repairButton}
             testID="repair-vision-button"
             onPress={() => onRepairVision(item)}
@@ -223,6 +227,8 @@ export const CompletedDownloadCard: React.FC<CompletedDownloadCardProps> = ({ it
           </TouchableOpacity>
         )}
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`Delete ${item.fileName}`}
           style={styles.deleteButton}
           testID="delete-model-button"
           onPress={() => onDelete(item)}

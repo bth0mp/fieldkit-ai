@@ -270,7 +270,7 @@ export const ChatMessageArea: React.FC<ChatMessageAreaProps> = ({
       )}
       {chat.showScrollToBottom && chat.displayMessages.length > 0 && (
         <Animated.View entering={FadeIn.duration(150)} style={scrollToBottomStyle}>
-          <AnimatedPressable hapticType="impactLight" style={styles.scrollToBottomButton} onPress={() => scrollToContentEnd(flatListRef.current, true)}>
+          <AnimatedPressable accessibilityRole="button" accessibilityLabel="Scroll to bottom" hapticType="impactLight" style={styles.scrollToBottomButton} onPress={() => scrollToContentEnd(flatListRef.current, true)}>
             <Icon name="chevron-down" size={20} color={colors.textSecondary} />
           </AnimatedPressable>
         </Animated.View>

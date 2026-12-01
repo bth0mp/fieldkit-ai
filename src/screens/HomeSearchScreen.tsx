@@ -5,6 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/Feather';
 import { useTheme, useThemedStyles } from '../theme';
+import { CustomAlert, showAlert, hideAlert, initialAlertState, type AlertState } from '../components/CustomAlert';
 import { useChatStore } from '../stores';
 import { useChecklistStore } from '../features/checklists/checklistStore';
 import { bundledGuidePreview } from '../features/fieldGuides/fieldGuides';
@@ -29,6 +30,7 @@ export const HomeSearchScreen: React.FC = () => {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [typed, setTyped] = useState('');
+  const [alertState, setAlertState] = useState<AlertState>(initialAlertState);
   const conversations = useChatStore(s => s.conversations);
   const checklists = useChecklistStore(s => s.lists);
   const catalogue = useGuideLibraryStore(s => s.catalogue);
@@ -47,19 +49,24 @@ export const HomeSearchScreen: React.FC = () => {
   );
   const hits = useMemo(() => searchHome(typed, { conversations, guides, checklists }), [typed, conversations, guides, checklists]);
 
+  const tellOpenFailed = (message: string) => setAlertState(showAlert('Open failed', message));
+
   const open = async (hit: HomeHit) => {
-    switch (hit.kind) {
-      case 'chat': navigation.navigate('Chat', { conversationId: hit.id }); break;
-      case 'guide': await guideLibraryService.open(hit.id); break;
-      case 'bundledGuide':
-        try {
-          navigation.navigate('DocumentPreview', await bundledGuidePreview(hit.asset));
-        } catch (error) {
-          logger.warn('[HomeSearch] could not open a bundled guide', hit.asset, error);
+    try {
+      switch (hit.kind) {
+        case 'chat': navigation.navigate('Chat', { conversationId: hit.id }); break;
+        case 'guide': {
+          const error = await guideLibraryService.open(hit.id);
+          if (error) tellOpenFailed(error);
+          break;
         }
-        break;
-      case 'checklist': navigation.navigate('Checklists', { listId: hit.id }); break;
-      case 'reference': navigation.navigate('QuickReference', { cardId: hit.id }); break;
+        case 'bundledGuide': navigation.navigate('DocumentPreview', await bundledGuidePreview(hit.asset)); break;
+        case 'checklist': navigation.navigate('Checklists', { listId: hit.id }); break;
+        case 'reference': navigation.navigate('QuickReference', { cardId: hit.id }); break;
+      }
+    } catch (error) {
+      logger.warn('[HomeSearch] could not open a result', hit.kind, error);
+      tellOpenFailed(`Couldn't open "${hit.title}".`);
     }
   };
 
@@ -89,6 +96,7 @@ export const HomeSearchScreen: React.FC = () => {
           </TouchableOpacity>
         ))}
       </ScrollView>
+      <CustomAlert {...alertState} onClose={() => setAlertState(hideAlert())} />
     </SafeAreaView>
   );
 };

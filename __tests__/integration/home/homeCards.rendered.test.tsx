@@ -53,6 +53,7 @@ describe('Home cards (rendered)', () => {
     const home = h.rtl.render(h.React.createElement(HomeScreen, { navigation: nav }));
 
     for (const [id, label, route] of [
+      ['home-kit-compass', 'Compass', 'Compass'],
       ['home-kit-guides', 'Guides', 'GuideLibrary'],
       ['home-kit-signals', 'Signals', 'QuickReference'],
       ['home-kit-calc', 'Calc', 'Calculators'],

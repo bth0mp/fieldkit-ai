@@ -29,8 +29,8 @@ export const COLORS_LIGHT = {
   // Text hierarchy
   text: '#0A0B10',
   textSecondary: '#4E5261',
-  textMuted: '#858A99',
-  textDisabled: '#BCC0CC',
+  textMuted: '#626777',
+  textDisabled: '#7C8190',
 
   // Borders
   border: '#E3E5ED',
@@ -40,8 +40,8 @@ export const COLORS_LIGHT = {
   // Semantic colors
   success: '#4E5261',
   warning: '#0A0B10',
-  error: '#DC2626',
-  trending: '#D97706',
+  error: '#C41E1E',
+  trending: '#A84C06',
   errorBackground: 'rgba(220, 38, 38, 0.10)',
   info: '#4E5261',
 
@@ -66,8 +66,8 @@ export const COLORS_DARK = {
   // Text hierarchy
   text: '#FFFFFF',
   textSecondary: '#AEB2C0',
-  textMuted: '#7E8394',
-  textDisabled: '#474B59',
+  textMuted: '#8A8F9F',
+  textDisabled: '#70758A',
 
   // Borders
   border: '#1C1F28',
@@ -77,7 +77,7 @@ export const COLORS_DARK = {
   // Semantic colors
   success: '#AEB2C0',
   warning: '#FFFFFF',
-  error: '#C75050',
+  error: '#E26A6A',
   trending: '#F59E0B',
   errorBackground: 'rgba(239, 68, 68, 0.15)',
   info: '#AEB2C0',
@@ -85,6 +85,44 @@ export const COLORS_DARK = {
   // Special
   overlay: 'rgba(0, 0, 0, 0.7)',
   divider: '#181B23',
+};
+
+// ── Night palette (red on black, keeps night vision) ───────────────
+// Every colour is a shade of red. Status colours differ by brightness; the icon or label tells them apart.
+export const COLORS_NIGHT: ThemeColors = {
+  // Primary accent
+  primary: '#FF5555',
+  primaryDark: '#C83030',
+  primaryLight: '#FF7676',
+
+  // Backgrounds
+  background: '#000000',
+  surface: '#120000',
+  surfaceLight: '#1E0505',
+  surfaceHover: '#2E0B0B',
+
+  // Text hierarchy
+  text: '#FF6060',
+  textSecondary: '#EE4444',
+  textMuted: '#E03E3E',
+  textDisabled: '#B83030',
+
+  // Borders
+  border: '#3A0A0A',
+  borderLight: '#4D1010',
+  borderFocus: '#FF5555',
+
+  // Semantic colors
+  success: '#FF7878',
+  warning: '#E24040',
+  error: '#FF2828',
+  trending: '#E24040',
+  errorBackground: 'rgba(255, 40, 40, 0.18)',
+  info: '#EE4444',
+
+  // Special
+  overlay: 'rgba(0, 0, 0, 0.85)',
+  divider: '#2A0707',
 };
 
 // ── Light shadows ────────────────────────────────────────────────────
@@ -121,6 +159,14 @@ export const SHADOWS_DARK: ThemeShadows = {
   },
 };
 
+// ── Night shadows (no white glow: it would break the red-only look) ──
+export const SHADOWS_NIGHT: ThemeShadows = {
+  small: { boxShadow: '0px 0px 6px 0px rgba(255,40,40,0.18)' },
+  medium: { boxShadow: '0px 0px 6px 0px rgba(255,40,40,0.20)' },
+  large: { boxShadow: '0px 0px 10px 0px rgba(255,40,40,0.25)' },
+  glow: { boxShadow: '0px 0px 8px 0px rgba(255,85,85,0.30)' },
+};
+
 // ── Elevation factory ──────────────────────────────────────────────
 export function createElevation(colors: ThemeColors) {
   return {
@@ -145,7 +191,7 @@ export function createElevation(colors: ThemeColors) {
       borderColor: colors.borderLight,
       borderRadius: 16,
       blur: {
-        ios: { blurAmount: 10, blurType: colors.background === COLORS_DARK.background ? 'dark' : 'light' },
+        ios: { blurAmount: 10, blurType: colors.background === COLORS_LIGHT.background ? 'light' : 'dark' },
         android: { overlayColor: colors.overlay },
       },
     },
@@ -155,7 +201,7 @@ export function createElevation(colors: ThemeColors) {
       borderColor: colors.primary,
       borderRadius: 16,
       blur: {
-        ios: { blurAmount: 15, blurType: colors.background === COLORS_DARK.background ? 'dark' : 'light' },
+        ios: { blurAmount: 15, blurType: colors.background === COLORS_LIGHT.background ? 'light' : 'dark' },
         android: { overlayColor: colors.overlay },
       },
     },
