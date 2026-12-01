@@ -17,13 +17,13 @@ type NavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-/** The tools, in the order Field kit and Home's Field kit card show them. `short` is the label on Home. */
+/** The tools, in the order Field kit and Home's Field kit card show them (First aid first: it is the one needed in an emergency). `short` is the label on Home. */
 export const KIT_ITEMS = [
+  { icon: 'activity', title: 'First aid', desc: 'CPR beat and tourniquet clocks', screen: 'FirstAid' as const, testID: 'kit-first-aid', short: 'First aid' },
   { icon: 'book-open', title: 'Guide library', desc: 'Free guides to download and use offline', screen: 'GuideLibrary' as const, testID: 'kit-guide-library', short: 'Guides' },
   { icon: 'zap', title: 'Quick reference', desc: 'Signals, codes and scales at a glance', screen: 'QuickReference' as const, testID: 'kit-quick-reference', short: 'Signals' },
   { icon: 'hash', title: 'Calculators', desc: 'Units, grid references, sun and moon, distance, dates', screen: 'Calculators' as const, testID: 'kit-calculators', short: 'Calc' },
   { icon: 'check-square', title: 'Checklists', desc: 'Your own packing and check lists', screen: 'Checklists' as const, testID: 'kit-checklists', short: 'Lists' },
-  { icon: 'activity', title: 'First aid', desc: 'CPR beat and tourniquet clocks', screen: 'FirstAid' as const, testID: 'kit-first-aid', short: 'First aid' },
 ];
 
 export const KitScreen: React.FC = () => {

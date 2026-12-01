@@ -11,6 +11,7 @@ import { createStyles } from './styles';
 import { useHomeScreen, HomeScreenNavigationProp } from './hooks/useHomeScreen';
 import { useHomeScreenSpotlight } from './hooks/useHomeScreenSpotlight';
 import { RecentConversations } from './components/RecentConversations';
+import { EmergencyStrip } from './components/EmergencyStrip';
 import { FieldModeBar } from './components/FieldModeBar';
 import { AssistantCard } from './cards/AssistantCard';
 import { DownloadsCard } from './cards/DownloadsCard';
@@ -165,7 +166,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-
+          <EmergencyStrip
+            onFirstAid={() => navigation.navigate('FirstAid')}
+            onSignals={() => navigation.navigate('QuickReference', { cardId: 'distress' })}
+            onAsk={() => navigation.navigate('Chat', {})}
+          />
           <FieldModeBar onOpenSettings={() => navigation.navigate('SettingsTab')} />
 
           {shown.map((id, index) => (

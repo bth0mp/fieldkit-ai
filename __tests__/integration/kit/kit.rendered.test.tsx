@@ -24,11 +24,11 @@ jest.mock('../../../src/components/AnimatedListItem', () => ({
 }));
 
 const FEATURES = [
+  { testID: 'kit-first-aid', title: 'First aid', desc: 'CPR beat and tourniquet clocks', route: 'FirstAid' },
   { testID: 'kit-guide-library', title: 'Guide library', desc: 'Free guides to download and use offline', route: 'GuideLibrary' },
   { testID: 'kit-quick-reference', title: 'Quick reference', desc: 'Signals, codes and scales at a glance', route: 'QuickReference' },
   { testID: 'kit-calculators', title: 'Calculators', desc: 'Units, grid references, sun and moon, distance, dates', route: 'Calculators' },
   { testID: 'kit-checklists', title: 'Checklists', desc: 'Your own packing and check lists', route: 'Checklists' },
-  { testID: 'kit-first-aid', title: 'First aid', desc: 'CPR beat and tourniquet clocks', route: 'FirstAid' },
 ];
 
 describe('Kit tab (rendered)', () => {
