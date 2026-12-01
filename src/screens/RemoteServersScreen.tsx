@@ -21,7 +21,8 @@ import { useRemoteServerStore } from '../stores';
 import { RemoteServerModal } from '../components/RemoteServerModal';
 import { RootStackParamList } from '../navigation/types';
 import { remoteServerManager } from '../services/remoteServerManager';
-import { discoverLANServers } from '../services/networkDiscovery';
+import { scanLANOffers } from '../services/lanServerOffer';
+import { useLANOfferAlerts } from '../hooks/useLANOfferAlerts';
 import { isOnLocalNetwork } from '../utils/network';
 import { CustomAlert, AlertState, initialAlertState, showAlert } from '../components/CustomAlert';
 import { createStyles } from './RemoteServersScreen.styles';
@@ -38,6 +39,7 @@ export const RemoteServersScreen: React.FC = () => {
   const [testingId, setTestingId] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [alertState, setAlertState] = useState<AlertState>(initialAlertState);
+  const showOffer = useLANOfferAlerts(setAlertState);
 
   // Auto-check all server statuses when screen opens. The manager reads each server's key from the
   // Keychain, so an authenticated server is checked with its key rather than reported offline.
@@ -67,8 +69,8 @@ export const RemoteServersScreen: React.FC = () => {
   const handleScanNetwork = useCallback(async () => {
     setIsScanning(true);
     try {
-      const discovered = await discoverLANServers();
-      if (discovered.length === 0) {
+      const { found, offers } = await scanLANOffers();
+      if (found === 0) {
         const onWifi = await isOnLocalNetwork();
         setAlertState(showAlert(
           'No Servers Found',
@@ -79,30 +81,18 @@ export const RemoteServersScreen: React.FC = () => {
         ));
         return;
       }
-      const existingEndpoints = new Set(servers.map(s => s.endpoint));
-      const newServers = discovered.filter(d => !existingEndpoints.has(d.endpoint));
-      if (newServers.length === 0) {
+      if (offers.length === 0) {
         setAlertState(showAlert('Already Added', 'All discovered servers are already in your list.'));
         return;
       }
-      const added = await Promise.all(
-        newServers.map(d =>
-          remoteServerManager.addServer({
-            name: d.name,
-            endpoint: d.endpoint,
-            providerType: 'openai-compatible',
-          })
-        )
-      );
-      added.forEach(s => remoteServerManager.testConnection(s.id).catch(() => { }));
-      setAlertState(showAlert('Discovery Complete', `Added ${newServers.length} server${newServers.length > 1 ? 's' : ''}.`));
+      showOffer(offers);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       setAlertState(showAlert('Scan Failed', message));
     } finally {
       setIsScanning(false);
     }
-  }, [servers]);
+  }, [showOffer]);
 
   const handleDeleteServer = useCallback((server: typeof servers[0]) => {
     setAlertState(showAlert(

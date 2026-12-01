@@ -12,18 +12,19 @@ export type LANOffer =
   | { kind: 'new'; server: DiscoveredServer }
   | { kind: 'moved'; saved: RemoteServer; server: DiscoveredServer };
 
+export interface LANScan {
+  /** How many servers answered, including ones already saved. */
+  found: number;
+  offers: LANOffer[];
+}
+
 /**
  * Scans the network and returns what the user can be offered: servers they have not added, and servers
- * they have saved that seem to answer at a new address. Nothing is added or changed here.
+ * they have saved that seem to answer at a new address. Nothing is added or changed here. Throws if the
+ * scan itself fails.
  */
-export async function findLANOffers(): Promise<LANOffer[]> {
-  let discovered: DiscoveredServer[];
-  try {
-    discovered = await discoverLANServers();
-  } catch (error) {
-    logger.warn('[LANServerOffer] LAN discovery skipped:', (error as Error).message);
-    return [];
-  }
+export async function scanLANOffers(): Promise<LANScan> {
+  const discovered = await discoverLANServers();
   const saved = useRemoteServerStore.getState().servers;
   const savedEndpoints = new Set(saved.map(s => s.endpoint.replace(/\/$/, '')));
   const offers: LANOffer[] = [];
@@ -33,7 +34,17 @@ export async function findLANOffers(): Promise<LANOffer[]> {
     const samePort = port ? saved.find(s => getPort(s.endpoint) === port) : undefined;
     offers.push(samePort ? { kind: 'moved', saved: samePort, server: d } : { kind: 'new', server: d });
   }
-  return offers;
+  return { found: discovered.length, offers };
+}
+
+/** Like scanLANOffers, for a background scan: a failed scan offers nothing. */
+export async function findLANOffers(): Promise<LANOffer[]> {
+  try {
+    return (await scanLANOffers()).offers;
+  } catch (error) {
+    logger.warn('[LANServerOffer] LAN discovery skipped:', (error as Error).message);
+    return [];
+  }
 }
 
 /** Carries out an offer the user agreed to. */
