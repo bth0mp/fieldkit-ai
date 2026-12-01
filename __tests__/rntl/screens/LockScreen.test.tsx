@@ -162,7 +162,7 @@ describe('LockScreen', () => {
 
   it('shows footer with security message', () => {
     const { getByText } = render(<LockScreen {...defaultProps} />);
-    expect(getByText('Your data is protected and stored locally')).toBeTruthy();
+    expect(getByText('Stored only on this phone. The lock keeps others out of the app; it does not encrypt your chats.')).toBeTruthy();
   });
 
   // ---- Unlock flow tests ----

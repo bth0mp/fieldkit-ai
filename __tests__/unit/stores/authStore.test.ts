@@ -335,4 +335,42 @@ describe('authStore', () => {
       expect(getAuthState().lockoutUntil).toBeNull();
     });
   });
+
+  // ============================================================================
+  // Clock changes
+  // ============================================================================
+  describe('lockout and the phone clock', () => {
+    const lockOut = () => {
+      for (let i = 0; i < MAX_FAILED_ATTEMPTS; i++) useAuthStore.getState().recordFailedAttempt();
+    };
+
+    it('stays locked when the wall clock jumps forward while the app runs', () => {
+      lockOut();
+      const realNow = Date.now();
+      const spy = jest.spyOn(Date, 'now').mockReturnValue(realNow + 2 * LOCKOUT_DURATION);
+      expect(useAuthStore.getState().checkLockout()).toBe(true);
+      expect(useAuthStore.getState().getLockoutRemaining()).toBeGreaterThan(0);
+      spy.mockRestore();
+    });
+
+    it('still ends after the full time has run', () => {
+      lockOut();
+      jest.advanceTimersByTime(LOCKOUT_DURATION + 1000);
+      expect(useAuthStore.getState().checkLockout()).toBe(false);
+    });
+
+    it('on a cold start restarts the full lockout when the clock reads before it began', () => {
+      const now = Date.now();
+      useAuthStore.setState({ failedAttempts: MAX_FAILED_ATTEMPTS, lockoutUntil: now + 3 * LOCKOUT_DURATION });
+      expect(useAuthStore.getState().checkLockout()).toBe(true);
+      expect(useAuthStore.getState().getLockoutRemaining()).toBe(LOCKOUT_DURATION / 1000);
+    });
+
+    it('on a cold start long after the lockout ended lets the user try again', () => {
+      const now = Date.now();
+      useAuthStore.setState({ failedAttempts: MAX_FAILED_ATTEMPTS, lockoutUntil: now - 60 * 60 * 1000 });
+      expect(useAuthStore.getState().checkLockout()).toBe(false);
+      expect(useAuthStore.getState().failedAttempts).toBe(0);
+    });
+  });
 });
