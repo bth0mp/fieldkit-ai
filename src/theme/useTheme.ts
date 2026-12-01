@@ -10,8 +10,10 @@ import { useAppStore } from '../stores/appStore';
 import {
   COLORS_LIGHT,
   COLORS_DARK,
+  COLORS_NIGHT,
   SHADOWS_LIGHT,
   SHADOWS_DARK,
+  SHADOWS_NIGHT,
   createElevation,
 } from './palettes';
 import type { ThemeShadows } from './palettes';
@@ -25,10 +27,10 @@ export interface Theme {
 }
 
 /** Get theme for a given mode (non-hook, for use outside components) */
-export function getTheme(mode: 'light' | 'dark'): Theme {
-  const isDark = mode === 'dark';
-  const colors = isDark ? COLORS_DARK : COLORS_LIGHT;
-  const shadows = isDark ? SHADOWS_DARK : SHADOWS_LIGHT;
+export function getTheme(mode: 'light' | 'dark' | 'night'): Theme {
+  const isDark = mode !== 'light';
+  const colors = { light: COLORS_LIGHT, dark: COLORS_DARK, night: COLORS_NIGHT }[mode];
+  const shadows = { light: SHADOWS_LIGHT, dark: SHADOWS_DARK, night: SHADOWS_NIGHT }[mode];
   const elevation = createElevation(colors);
   return { colors, shadows, elevation, isDark };
 }
@@ -37,7 +39,7 @@ export function getTheme(mode: 'light' | 'dark'): Theme {
 export function useTheme(): Theme {
   const themeMode = useAppStore((s) => s.themeMode);
   const systemScheme = useColorScheme();
-  let resolvedMode: 'light' | 'dark';
+  let resolvedMode: 'light' | 'dark' | 'night';
   if (themeMode === 'system') {
     resolvedMode = systemScheme === 'dark' ? 'dark' : 'light';
   } else {
