@@ -28,16 +28,19 @@ export const FirstAidScreen: React.FC = () => {
   const [now, setNow] = useState(Date.now());
   const [alertState, setAlertState] = useState<AlertState>(initialAlertState);
 
-  // Leaving the screen, by going back or by another screen opening over it, ends the beat and lets the screen sleep.
+  // Leaving the screen, by going back or by another screen opening over it, ends the beat.
+  useFocusEffect(useCallback(() => () => cprBeat.stop(), []));
+
+  // The screen stays awake, and the "min ago" text is worked out again, only while a clock or the beat is running.
+  const timing = beat.running || clocks.length > 0;
   useFocusEffect(useCallback(() => {
+    if (!timing) return undefined;
     setKeepScreenOn(true);
-    return () => {
-      cprBeat.stop();
-      setKeepScreenOn(false);
-    };
-  }, []));
+    return () => setKeepScreenOn(false);
+  }, [timing]));
 
   useEffect(() => {
+    if (clocks.length === 0) return undefined;
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
     return () => clearInterval(timer);
