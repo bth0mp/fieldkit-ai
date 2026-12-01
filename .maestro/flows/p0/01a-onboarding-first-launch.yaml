@@ -27,7 +27,7 @@ tags:
 # Wait for first slide keyword animation (500ms stagger)
 - extendedWaitUntil:
     visible:
-      text: "YOURS"
+      text: "OFFLINE"
     timeout: 5000
 
 # Verify Skip and Next buttons on first slide
@@ -44,7 +44,7 @@ tags:
     duration: 400
 - extendedWaitUntil:
     visible:
-      text: "MAGIC"
+      text: "GUIDES"
     timeout: 5000
 
 # Slide 2 → 3
@@ -53,7 +53,7 @@ tags:
     duration: 400
 - extendedWaitUntil:
     visible:
-      text: "CREATE"
+      text: "KIT"
     timeout: 5000
 
 # Skip still visible before last slide
@@ -66,7 +66,7 @@ tags:
     duration: 400
 - extendedWaitUntil:
     visible:
-      text: "READY"
+      text: "PRIVATE"
     timeout: 5000
 
 # ── Last slide: "Get Started" shown, Skip hidden ──

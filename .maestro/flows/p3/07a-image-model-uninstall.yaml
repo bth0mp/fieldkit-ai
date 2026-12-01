@@ -25,7 +25,7 @@ tags:
 - runFlow:
     when:
       visible:
-        text: "YOURS"
+        text: "OFFLINE"
     commands:
       - evalScript: "${console.log('IMG_UNINSTALL - Skip onboarding')}"
       - tapOn:

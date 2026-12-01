@@ -31,7 +31,7 @@ tags:
 - runFlow:
     when:
       visible:
-        text: "YOURS"
+        text: "OFFLINE"
     commands:
       - evalScript: "${console.log('DOWNLOAD - Skip onboarding')}"
       - tapOn:

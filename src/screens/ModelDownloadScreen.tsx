@@ -23,7 +23,8 @@ import { hardwareService, modelManager, remoteServerManager } from '../services'
 import { startModelDownload } from '../services/startModelDownload';
 import { recommendedModelsForDevice, trendingModelIdsForDevice } from '../utils/recommendedModels';
 import { fileExceedsBudget } from '../services/memoryBudget';
-import { discoverLANServers } from '../services/networkDiscovery';
+import { discoverLANServers, type DiscoveredServer } from '../services/networkDiscovery';
+import { useOffline } from '../services/networkStatus';
 import { ModelFile, DownloadedModel, RemoteServer } from '../types';
 import { RootStackParamList } from '../navigation/types';
 import { fetchModelFiles, NetworkSection } from './ModelDownloadHelpers';
@@ -144,7 +145,9 @@ export const ModelDownloadScreen: React.FC<Props> = ({ navigation }) => {
   const [isScanning, setIsScanning] = useState(false);
   const [isCheckingNetwork, setIsCheckingNetwork] = useState(true);
   const [showServerModal, setShowServerModal] = useState(false);
+  const [foundServers, setFoundServers] = useState<DiscoveredServer[]>([]);
   const healthCheckInFlight = useRef(false);
+  const offline = useOffline();
 
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -215,19 +218,16 @@ export const ModelDownloadScreen: React.FC<Props> = ({ navigation }) => {
       const discovered = await discoverLANServers();
       const store = useRemoteServerStore.getState();
       const existing = new Set(store.servers.map(s => s.endpoint.replace(/\/$/, '')));
-      let added = 0;
-      for (const d of discovered) {
-        if (existing.has(d.endpoint.replace(/\/$/, ''))) continue;
-        await remoteServerManager.addServer({ name: d.name, endpoint: d.endpoint, providerType: 'openai-compatible' });
-        added += 1;
-      }
+      // A scan only lists what it found. A server joins the user's list when they tap Connect on it.
+      const fresh = discovered.filter(d => !existing.has(d.endpoint.replace(/\/$/, '')));
+      setFoundServers(fresh);
       const { ran, reachable } = await refreshServerHealth();
       // The alert must AGREE with the rendered list: never claim "no servers" while one is present or
       // was just discovered. Show it only when the scan genuinely found nothing on the network — no
       // server discovered/added, none already listed, AND a real check ran (not short-circuited by the
       // in-flight auto-check) that found nothing reachable. If the check was skipped by the in-flight
       // guard, the auto-check that owns it will settle the reachable list, so we do not alert.
-      const noServersPresent = added === 0 && useRemoteServerStore.getState().servers.length === 0;
+      const noServersPresent = fresh.length === 0 && useRemoteServerStore.getState().servers.length === 0;
       if (noServersPresent && ran && reachable.size === 0) {
         setAlertState(showAlert(
           'No Servers Found',
@@ -284,6 +284,25 @@ export const ModelDownloadScreen: React.FC<Props> = ({ navigation }) => {
         [{ text: 'Continue', onPress: () => { setAlertState(hideAlert()); navigation.replace('Main'); } }]));
     } catch (e) { setAlertState(showAlert('Connection Failed', (e as Error).message)); }
     finally { setConnectingServerId(null); }
+  };
+
+  const foundAsServers = React.useMemo<RemoteServer[]>(
+    () => foundServers.map(d => ({ id: `found:${d.endpoint}`, name: d.name, endpoint: d.endpoint, providerType: 'openai-compatible', createdAt: '' })),
+    [foundServers],
+  );
+
+  const handleConnectFoundServer = async (found: RemoteServer) => {
+    setConnectingServerId(found.id);
+    let added: RemoteServer;
+    try {
+      added = await remoteServerManager.addServer({ name: found.name, endpoint: found.endpoint, providerType: 'openai-compatible' });
+    } catch (e) {
+      setConnectingServerId(null);
+      setAlertState(showAlert('Could Not Add Server', (e as Error).message));
+      return;
+    }
+    setFoundServers(prev => prev.filter(d => d.endpoint !== found.endpoint));
+    await handleConnectServer(added);
   };
 
   const handleServerSaved = useCallback(() => {
@@ -354,8 +373,19 @@ export const ModelDownloadScreen: React.FC<Props> = ({ navigation }) => {
             </Text>
           </View>
 
+          {offline && (
+            <Card style={styles.offlineCard} testID="model-download-offline-note">
+              <Text style={styles.offlineText}>
+                No connection. You can download a model later from Models. Guides you already have, first aid, signals, calculators and checklists work now.
+              </Text>
+              <Button title="Continue to the app" onPress={() => navigation.replace('Main')} testID="model-download-offline-continue" />
+            </Card>
+          )}
+
           <NetworkSection
             servers={liveServers}
+            foundServers={foundAsServers}
+            onConnectFoundServer={handleConnectFoundServer}
             discoveredModels={discoveredModels}
             connectingServerId={connectingServerId}
             connectedServerId={connectedServerId}
@@ -418,7 +448,7 @@ export const ModelDownloadScreen: React.FC<Props> = ({ navigation }) => {
             );
           })}
 
-          {recommendedModels.length === 0 && liteRTFiles.length === 0 && (
+          {!offline && recommendedModels.length === 0 && liteRTFiles.length === 0 && (
             <Card style={styles.warningCard}>
               <Text style={styles.warningTitle}>Limited Compatibility</Text>
               <Text style={styles.warningText}>Your device has limited memory. You can still browse and download smaller models from the model browser.</Text>
@@ -451,6 +481,8 @@ const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
   deviceInfo: { flex: 1 },
   deviceLabel: { ...TYPOGRAPHY.meta, color: colors.textMuted, marginBottom: 4 },
   deviceValue: { ...TYPOGRAPHY.body, color: colors.text },
+  offlineCard: { marginBottom: SPACING.xl, gap: SPACING.md },
+  offlineText: { ...TYPOGRAPHY.body, color: colors.text, lineHeight: 22 },
   warningCard: { backgroundColor: `${colors.warning}20`, borderWidth: 1, borderColor: colors.warning },
   warningTitle: { ...TYPOGRAPHY.h3, color: colors.warning, marginBottom: 8 },
   warningText: { ...TYPOGRAPHY.bodySmall, color: colors.textSecondary, lineHeight: 20 },
