@@ -882,11 +882,14 @@ export const MB = 1024 * 1024;
 /** A string or { status: 2xx, body } is written to toFile and resolves; any other status resolves with that status
  *  and writes no file, as react-native-fs does on Android; { failAfter } writes that partial text, then rejects.
  *  `contentLength` is the length the server declares (default: the body's real length; -1 for none). */
-type DownloadResponse = string | { status: number; body?: string; contentLength?: number } | { failAfter: string };
+type DownloadResponse =
+  | string | { status: number; body?: string; contentLength?: number } | { failAfter: string }
+  /** A server that honours Range: 206 with the rest of `ranged` and a Content-Range header, else the whole body. */
+  | { ranged: string };
 type DownloadProgress = { jobId: number; bytesWritten: number; contentLength: number };
 type DownloadBegin = { jobId: number; statusCode: number; contentLength: number; headers: Record<string, string> };
 interface DownloadOptions {
-  fromUrl: string; toFile: string;
+  fromUrl: string; toFile: string; headers?: Record<string, string>;
   begin?: (r: DownloadBegin) => void; progress?: (r: DownloadProgress) => void;
 }
 
@@ -960,6 +963,22 @@ function makeFsFake(fsInfo?: FsInfoOption): FsFake {
       vol.writeFileSync(to, served.failAfter);
       throw new Error('Network request failed');
     }
+    if (typeof served === 'object' && 'ranged' in served) {
+      const from = Number(/^bytes=(\d+)-$/.exec(opts.headers?.Range ?? '')?.[1] ?? 0);
+      const whole = Buffer.from(served.ranged);
+      const rest = whole.subarray(from);
+      opts.begin?.({
+        jobId, statusCode: from > 0 ? 206 : 200, contentLength: rest.length,
+        headers: from > 0 ? { 'Content-Range': `bytes ${from}-${whole.length - 1}/${whole.length}` } : {},
+      });
+      await later();
+      abortIfStopped(jobId);
+      vol.writeFileSync(to, rest);
+      opts.progress?.({ jobId, bytesWritten: rest.length, contentLength: rest.length });
+      await later();
+      abortIfStopped(jobId);
+      return { jobId, statusCode: from > 0 ? 206 : 200, bytesWritten: rest.length };
+    }
     const statusCode = typeof served === 'string' ? 200 : served.status;
     const body = typeof served === 'string' ? served : (served.body ?? '');
     const bytesWritten = Buffer.byteLength(body);
@@ -994,7 +1013,12 @@ function makeFsFake(fsInfo?: FsInfoOption): FsFake {
       vol.writeFileSync(np, String(contents ?? ''));
     }),
     readFile: jest.fn(async (p: string) => vol.readFileSync(norm(p), 'utf8')),
-    read: jest.fn(async () => 'GGUF'),
+    // A base64 read returns the file's real bytes (a resumed download joins its tail that way); any other read is a model header.
+    read: jest.fn(async (p: string, length: number, position: number, encoding?: string) =>
+      (encoding === 'base64' ? Buffer.from(vol.readFileSync(norm(p)) as Buffer).subarray(position, position + length).toString('base64') : 'GGUF')),
+    appendFile: jest.fn(async (p: string, contents: string, encoding?: string) => {
+      vol.appendFileSync(norm(p), encoding === 'base64' ? Buffer.from(contents, 'base64') : contents);
+    }),
     unlink: jest.fn(async (p: string) => { vol.rmSync(norm(p), { recursive: true, force: true }); }),
     moveFile: jest.fn(async (from: string, to: string) => { vol.renameSync(norm(from), norm(to)); }),
     copyFile: jest.fn(async (from: string, to: string) => { vol.copyFileSync(norm(from), norm(to)); }),

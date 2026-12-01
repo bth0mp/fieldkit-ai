@@ -1,4 +1,5 @@
 import RNFS from 'react-native-fs';
+import type { GuideEntry } from './catalogue';
 
 /** Bytes moved per read when the rest of a download is added to its part file (a multiple of 3 for base64). */
 const APPEND_CHUNK_BYTES = 768 * 1024;
@@ -21,6 +22,22 @@ export const resumeOffset = (partSize: number, totalBytes: number): number =>
 /** The request header that asks a server for the file from `offset` on, or none when starting from zero. */
 export const rangeHeaders = (offset: number): Record<string, string> | undefined =>
   offset > 0 ? { Range: `bytes=${offset}-` } : undefined;
+
+/** An unfinished download older than this is not worth going on from: the server's file may have changed. */
+export const MAX_PART_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether an unfinished download is kept at launch so the next download of the guide can go on from it: the guide is
+ * listed and not on the phone, the part is shorter than the file (a whole or longer one cannot be finished by
+ * appending), and it is not older than MAX_PART_AGE_MS. An age that cannot be told counts as too old.
+ */
+export function keepsPart(
+  part: { size: number; mtime?: Date | null }, { entry, onPhone, now }: { entry: GuideEntry | undefined; onPhone: boolean; now: number },
+): boolean {
+  if (!entry || onPhone || part.size <= 0 || part.size >= entry.bytes || !part.mtime) return false;
+  const age = now - part.mtime.getTime();
+  return Number.isFinite(age) && age <= MAX_PART_AGE_MS;
+}
 
 /** A response header by name, whatever its case. */
 export function headerOf(headers: Record<string, string> | undefined, name: string): string | undefined {

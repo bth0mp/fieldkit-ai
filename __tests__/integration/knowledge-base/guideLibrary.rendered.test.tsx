@@ -439,12 +439,12 @@ describe('Guide library (rendered)', () => {
 
   it('a download cut off part-way keeps its part, and a retry finishes the guide', async () => {
     const { rtl, fs, view } = await openLibrary(f => {
-      f.seedFile(`${DIR}/test-water.pdf.part`, 7);
+      f.seedFile(`${DIR}/test-gone.pdf.part`, 7);
       f.seedDownload(CATALOGUE_URL, TEST_CATALOGUE);
       f.seedDownload(KNOTS.url, { failAfter: 'partial' });
     });
-    // A part file left by an earlier run is cleaned up when the library starts.
-    expect(await exists(fs, `${DIR}/test-water.pdf.part`)).toBe(false);
+    // A part file of a guide the catalogue does not list is cleaned up when the library starts.
+    expect(await exists(fs, `${DIR}/test-gone.pdf.part`)).toBe(false);
 
     rtl.fireEvent.press(view.getByTestId('guide-download-test-knots'));
     await rtl.waitFor(() => { expect(view.getByText(DIDNT_FINISH)).toBeTruthy(); }, { timeout: 4000 });

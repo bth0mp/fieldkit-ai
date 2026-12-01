@@ -2,7 +2,8 @@
  * Resuming a guide download: where it picks up, the Range request, and what is done with the answer (a 206 is
  * appended to the part, a 200 replaces it, anything else is refused).
  */
-import { headerOf, joinTail, rangeHeaders, resumeOffset } from '../../../../src/features/guideLibrary/resumeFile';
+import type { GuideEntry } from '../../../../src/features/guideLibrary/catalogue';
+import { headerOf, joinTail, keepsPart, MAX_PART_AGE_MS, rangeHeaders, resumeOffset } from '../../../../src/features/guideLibrary/resumeFile';
 
 // A phone's files as strings, behind the react-native-fs calls resumeFile makes. Base64 is real.
 const mockFiles = new Map<string, string>();
@@ -90,5 +91,31 @@ describe('joinTail', () => {
     mockFiles.delete(tail);
     expect(await joinTail({ status: 206, offset: 6, part, tail })).toBe(false);
     expect(mockFiles.get(part)).toBe('hello ');
+  });
+});
+
+describe('keepsPart (which unfinished downloads survive a restart)', () => {
+  const NOW = Date.UTC(2026, 10, 30);
+  const entry = { bytes: 1000 } as GuideEntry;
+  const fresh = { size: 400, mtime: new Date(NOW - 60_000) };
+
+  it('keeps a fresh, shorter part of a listed guide that is not on the phone', () => {
+    expect(keepsPart(fresh, { entry, onPhone: false, now: NOW })).toBe(true);
+  });
+  it('deletes the part of a guide the catalogue no longer lists', () => {
+    expect(keepsPart(fresh, { entry: undefined, onPhone: false, now: NOW })).toBe(false);
+  });
+  it('deletes the part of a guide already on the phone', () => {
+    expect(keepsPart(fresh, { entry, onPhone: true, now: NOW })).toBe(false);
+  });
+  it('deletes a part older than a week, and keeps one just inside it', () => {
+    expect(keepsPart({ size: 400, mtime: new Date(NOW - MAX_PART_AGE_MS - 1) }, { entry, onPhone: false, now: NOW })).toBe(false);
+    expect(keepsPart({ size: 400, mtime: new Date(NOW - MAX_PART_AGE_MS) }, { entry, onPhone: false, now: NOW })).toBe(true);
+  });
+  it('deletes a part with no known age, an empty one, and one as long as the file or longer', () => {
+    expect(keepsPart({ size: 400 }, { entry, onPhone: false, now: NOW })).toBe(false);
+    expect(keepsPart({ size: 0, mtime: fresh.mtime }, { entry, onPhone: false, now: NOW })).toBe(false);
+    expect(keepsPart({ size: 1000, mtime: fresh.mtime }, { entry, onPhone: false, now: NOW })).toBe(false);
+    expect(keepsPart({ size: 1001, mtime: fresh.mtime }, { entry, onPhone: false, now: NOW })).toBe(false);
   });
 });

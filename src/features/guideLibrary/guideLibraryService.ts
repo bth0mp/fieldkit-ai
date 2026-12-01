@@ -114,7 +114,7 @@ async function loadSavedCatalogue(): Promise<Catalogue> {
 async function runInit(): Promise<boolean> {
   await RNFS.mkdir(GUIDE_LIBRARY_DIR);
   const catalogue = await loadSavedCatalogue();
-  const kept = await reconcileDisk();
+  const kept = await reconcileDisk(catalogue.guides);
   downloaded = kept;
   store.setState(s => {
     const guides: Record<string, GuideState> = {};
