@@ -140,9 +140,9 @@ export const KnowledgeBaseSection: React.FC<KBSectionProps> = ({ projectId, colo
                 <Text style={styles.kbDocName} numberOfLines={1}>{doc.name}</Text>
                 <Text style={styles.kbDocSize}>{formatFileSize(doc.size)}</Text>
               </View>
-              <Switch value={doc.enabled === 1} onValueChange={(val) => handleToggleDocument(doc.id, val)}
+              <Switch accessibilityLabel={`Use ${doc.name}`} value={doc.enabled === 1} onValueChange={(val) => handleToggleDocument(doc.id, val)}
                 trackColor={{ false: colors.border, true: colors.primary }} />
-              <TouchableOpacity style={styles.kbDocDelete} onPress={() => handleDeleteDocument(doc)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${doc.name}`} style={styles.kbDocDelete} onPress={() => handleDeleteDocument(doc)}>
                 <Icon name="trash-2" size={14} color={colors.error} />
               </TouchableOpacity>
             </TouchableOpacity>

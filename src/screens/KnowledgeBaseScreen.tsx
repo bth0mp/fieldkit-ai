@@ -181,11 +181,12 @@ export const KnowledgeBaseScreen: React.FC = () => {
         <Text style={styles.docSize}>{formatFileSize(item.size)}</Text>
       </View>
       <Switch
+        accessibilityLabel={`Use ${item.name}`}
         value={item.enabled === 1}
         onValueChange={(val) => handleToggleDocument(item.id, val)}
         trackColor={{ false: colors.border, true: colors.primary }}
       />
-      <TouchableOpacity style={styles.docDelete} onPress={() => handleDeleteDocument(item)}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${item.name}`} style={styles.docDelete} onPress={() => handleDeleteDocument(item)}>
         <Icon name="trash-2" size={16} color={colors.error} />
       </TouchableOpacity>
     </TouchableOpacity>
@@ -242,7 +243,7 @@ export const KnowledgeBaseScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={() => navigation.goBack()} style={styles.backButton}>
           <Icon name="arrow-left" size={20} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
@@ -250,7 +251,7 @@ export const KnowledgeBaseScreen: React.FC = () => {
             {project?.name || 'Knowledge Base'}
           </Text>
         </View>
-        <TouchableOpacity onPress={handleAddDocument} style={styles.addButton} disabled={isPicking || !!indexingFile}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={indexingFile ? 'Adding document' : 'Add document'} onPress={handleAddDocument} style={styles.addButton} disabled={isPicking || !!indexingFile}>
           {indexingFile ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : (

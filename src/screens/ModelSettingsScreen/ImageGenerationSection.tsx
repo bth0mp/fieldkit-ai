@@ -36,6 +36,7 @@ const EnhanceImageToggle: React.FC = () => {
         <Text style={styles.toggleDesc}>{description}</Text>
       </View>
       <Switch
+        accessibilityLabel="Enhance image prompts"
         value={enabled}
         disabled={!hasTextModel}
         onValueChange={(value) => updateSettings({ enhanceImagePrompts: value })}
@@ -64,6 +65,7 @@ const ImageGpuSection: React.FC = () => {
           </Text>
         </View>
         <Switch
+          accessibilityLabel="OpenCL GPU acceleration"
           value={isOpenCL}
           onValueChange={(value) => updateSettings({ imageUseOpenCL: value })}
           trackColor={trackColor}
@@ -183,6 +185,7 @@ export const ImageGenerationSection: React.FC = () => {
           </Text>
         </View>
         <Switch
+          accessibilityLabel="Automatic detection"
           value={isAutoMode}
           onValueChange={(value) =>
             updateSettings({ imageGenerationMode: value ? 'auto' : 'manual' })

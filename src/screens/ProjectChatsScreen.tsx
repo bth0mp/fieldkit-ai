@@ -232,6 +232,8 @@ export const ProjectChatsScreen: React.FC = () => {
 
   const renderChatRightActions = (conversation: Conversation) => (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Delete ${conversation.title}`}
       style={styles.deleteAction}
       onPress={() => handleDeleteChat(conversation)}
       testID="delete-conversation-button"
@@ -292,7 +294,7 @@ export const ProjectChatsScreen: React.FC = () => {
         />
       ) : (
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={() => navigation.goBack()} style={styles.backButton}>
           <Icon name="arrow-left" size={20} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>

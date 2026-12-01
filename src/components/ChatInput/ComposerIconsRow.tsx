@@ -40,6 +40,8 @@ export const ComposerIconsRow: React.FC<ComposerIconsRowProps> = ({
       }]}
     >
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Attach"
         ref={attachTriggerRef}
         testID="attach-button"
         style={styles.pillIconButton}
@@ -50,6 +52,8 @@ export const ComposerIconsRow: React.FC<ComposerIconsRowProps> = ({
         <Icon name="plus" size={20} color={disabled ? colors.textMuted : colors.textSecondary} />
       </TouchableOpacity>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Quick settings"
         ref={quickSettingsTriggerRef}
         testID="quick-settings-button"
         style={styles.pillIconButton}

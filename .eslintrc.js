@@ -81,6 +81,17 @@ module.exports = {
         message:
           'Spread {...LIST_CLIPPING_PROPS} (src/constants/listClipping.ts) on every list: Android clipping crashes Fabric.',
       },
+      // TalkBack reads an icon-only button as just "button". ponytail: heuristic (an Icon inside, no Text inside);
+      // a label passed through a prop or spread is not seen, so give the touchable its own accessibilityLabel.
+      {
+        selector:
+          "JSXElement[openingElement.name.name=/^(TouchableOpacity|TouchableHighlight|Pressable|AnimatedPressable)$/]:not(:has(JSXAttribute[name.name='accessibilityLabel'])):has(JSXOpeningElement[name.name=/Icon$/]):not(:has(JSXOpeningElement[name.name=/^(Text|AppText)$/]))",
+        message: 'Icon-only button needs an accessibilityLabel saying what a tap does, and accessibilityRole="button".',
+      },
+      {
+        selector: "JSXOpeningElement[name.name='Switch']:not(:has(JSXAttribute[name.name='accessibilityLabel']))",
+        message: 'Switch needs an accessibilityLabel naming the setting it changes.',
+      },
     ],
   },
   overrides: [

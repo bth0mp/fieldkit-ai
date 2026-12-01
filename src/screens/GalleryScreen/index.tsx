@@ -73,7 +73,7 @@ export const GalleryScreen: React.FC = () => {
       <View style={styles.header}>
         {isSelectMode ? (
           <>
-            <TouchableOpacity style={styles.closeButton} onPress={toggleSelectMode}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cancel selection" style={styles.closeButton} onPress={toggleSelectMode}>
               <Icon name="x" size={24} color={colors.text} />
             </TouchableOpacity>
             <Text style={styles.title}>{selectedIds.size} selected</Text>
@@ -81,6 +81,8 @@ export const GalleryScreen: React.FC = () => {
               <Text style={styles.headerButtonText}>All</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Delete selected images"
               style={[styles.headerButton, selectedIds.size === 0 && styles.headerButtonDisabled]}
               onPress={handleDeleteSelected}
               disabled={selectedIds.size === 0}
@@ -94,13 +96,13 @@ export const GalleryScreen: React.FC = () => {
           </>
         ) : (
           <>
-            <TouchableOpacity style={styles.closeButton} onPress={() => navigation.goBack()}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" style={styles.closeButton} onPress={() => navigation.goBack()}>
               <Icon name="x" size={24} color={colors.text} />
             </TouchableOpacity>
             <Text style={styles.title}>{screenTitle}</Text>
             <Text style={styles.countBadge}>{displayImages.length}</Text>
             {displayImages.length > 0 && (
-              <TouchableOpacity style={styles.headerButton} onPress={toggleSelectMode}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Select images" style={styles.headerButton} onPress={toggleSelectMode}>
                 <Icon name="check-square" size={20} color={colors.text} />
               </TouchableOpacity>
             )}
@@ -141,7 +143,7 @@ export const GalleryScreen: React.FC = () => {
                 {imageGenState.progress.step}/{imageGenState.progress.totalSteps}
               </Text>
             )}
-            <TouchableOpacity style={styles.genCancelButton} onPress={handleCancelGeneration}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Stop image generation" style={styles.genCancelButton} onPress={handleCancelGeneration}>
               <Icon name="x" size={16} color={colors.error} />
             </TouchableOpacity>
           </View>

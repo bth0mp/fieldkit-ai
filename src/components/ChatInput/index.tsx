@@ -266,6 +266,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   const actionButton = canSend ? (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel="Send message"
       testID="send-button"
       style={styles.circleButton}
       onPress={handleSend}
@@ -274,6 +276,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     </TouchableOpacity>
   ) : isGenerating && onStop ? (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel="Stop generating"
       testID="stop-button"
       style={[styles.circleButton, styles.circleButtonStop]}
       onPress={handleStop}

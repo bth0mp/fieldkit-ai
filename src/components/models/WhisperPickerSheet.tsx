@@ -74,7 +74,7 @@ export const WhisperPickerSheet: React.FC<Props> = ({ visible, onClose }) => {
                 if (active) return <Icon name="check" size={16} color={colors.primary} />;
                 if (present) {
                   return (
-                    <AnimatedPressable hapticType="selection" hitSlop={8} onPress={() => deleteModelById(m.id)}>
+                    <AnimatedPressable accessibilityRole="button" accessibilityLabel={`Delete ${m.name}`} hapticType="selection" hitSlop={8} onPress={() => deleteModelById(m.id)}>
                       <Icon name="trash-2" size={16} color={colors.textMuted} />
                     </AnimatedPressable>
                   );

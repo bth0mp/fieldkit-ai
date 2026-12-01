@@ -25,6 +25,8 @@ export const QueueRow: React.FC<QueueRowProps> = ({ queueCount, queuedTexts, onC
         ) : null}
       </View>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Clear queued messages"
         testID="clear-queue-button"
         style={styles.queueClearButton}
         onPress={onClearQueue}

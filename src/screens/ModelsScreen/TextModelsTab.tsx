@@ -230,7 +230,7 @@ const ModelDetailView: React.FC<DetailProps> = ({
   return (
     <View testID="model-detail-screen" style={styles.flex1}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} testID="model-detail-back" style={styles.backButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} testID="model-detail-back" style={styles.backButton}>
           <Icon name="arrow-left" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.title, styles.flex1]} numberOfLines={1}>{selectedModel.name}</Text>
@@ -399,6 +399,8 @@ export const TextModelsTab: React.FC<Props> = (props) => {
           testID="search-input"
         />
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={textFiltersVisible ? 'Hide filters' : 'Show filters'}
           style={[styles.filterToggle, filterToggleActive && styles.filterToggleActive]}
           onPress={() => setTextFiltersVisible(v => !v)}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}

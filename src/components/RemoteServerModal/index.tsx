@@ -151,7 +151,7 @@ export const RemoteServerModal: React.FC<RemoteServerModalProps> = ({
             autoCorrect={false}
             secureTextEntry={!showApiKey}
           />
-          <TouchableOpacity style={styles.apiKeyToggle} onPress={() => setShowApiKey(v => !v)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={showApiKey ? 'Hide API key' : 'Show API key'} style={styles.apiKeyToggle} onPress={() => setShowApiKey(v => !v)}>
             <Icon name={showApiKey ? 'eye-off' : 'eye'} size={18} color={theme.colors.textMuted} />
           </TouchableOpacity>
         </View>

@@ -47,6 +47,8 @@ export const ToolsScreen: React.FC = () => {
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Back"
           onPress={() => navigation.goBack()}
           style={styles.backBtn}
           hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}
@@ -93,6 +95,7 @@ export const ToolsScreen: React.FC = () => {
                 {deniedCopy ? <Text style={[styles.toolNote, { color: colors.error }]}>{deniedCopy}</Text> : null}
               </View>
               <Switch
+                accessibilityLabel={tool.displayName}
                 value={isEnabled && available}
                 disabled={!available}
                 onValueChange={() => { handleToggleTool(tool.id); }}

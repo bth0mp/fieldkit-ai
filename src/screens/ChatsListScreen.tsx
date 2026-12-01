@@ -127,6 +127,8 @@ export const ChatsListScreen: React.FC = () => {
 
   const renderRightActions = (conversation: Conversation) => (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Delete ${conversation.title}`}
       style={styles.deleteAction}
       onPress={() => handleDeleteChat(conversation)}
     >

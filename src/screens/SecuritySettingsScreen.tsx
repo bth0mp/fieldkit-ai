@@ -71,6 +71,8 @@ export const SecuritySettingsScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Back"
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
@@ -88,6 +90,7 @@ export const SecuritySettingsScreen: React.FC = () => {
               <Text style={styles.settingHint}>Require passphrase to open app</Text>
             </View>
             <Switch
+              accessibilityLabel="Passphrase lock"
               value={authEnabled}
               onValueChange={handleTogglePassphrase}
               trackColor={{ false: colors.surfaceLight, true: `${colors.primary  }80` }}

@@ -314,6 +314,8 @@ export const ImageModelsTab: React.FC<Props> = ({
             returnKeyType="search"
           />
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={showRecommendedOnly ? 'Show all models' : 'Show recommended models only'}
             style={[styles.recToggle, showRecommendedOnly && styles.recToggleActive]}
             onPress={() => {
               setShowRecHint(false);
@@ -325,6 +327,8 @@ export const ImageModelsTab: React.FC<Props> = ({
             <MaterialIcon name={showRecommendedOnly ? 'star' : 'star-border'} size={16} color={showRecommendedOnly ? colors.primary : colors.textMuted} />
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={imageFiltersVisible ? 'Hide filters' : 'Show filters'}
             style={[styles.filterToggle, (imageFiltersVisible || hasActiveImageFilters) && styles.filterToggleActive]}
             onPress={() => setImageFiltersVisible(v => !v)}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
