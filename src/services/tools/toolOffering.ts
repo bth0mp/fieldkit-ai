@@ -7,6 +7,7 @@ import { AVAILABLE_TOOLS } from './registry';
 import { calendarService } from '../calendar/calendarService';
 import { isConversationPrivate } from '../privateDataGuard';
 import { servingEngine } from '../servingEngine';
+import { isOffline } from '../networkStatus';
 import type { ToolDefinition } from './types';
 
 const MODULE_PRESENT: Record<NonNullable<ToolDefinition['requiredModule']>, () => boolean> = {
@@ -19,6 +20,9 @@ export function toolAvailability(toolId: string): { available: boolean; reason?:
   if (required && !MODULE_PRESENT[required]()) return { available: false, reason: 'module-missing' };
   return { available: true };
 }
+
+/** Tools that cannot work without a connection: with the phone offline they are not offered, so the model answers from the phone. */
+const NEEDS_CONNECTION = ['web_search', 'read_url'];
 
 /** Tools that send what the model writes to the network: in a private chat they wait for the user's approval. */
 const NETWORK_TOOLS_GATED_IN_PRIVATE_CHATS = ['web_search', 'read_url'];
@@ -37,8 +41,10 @@ export function approvalRequired({ toolName, conversationId }: { toolName: strin
 export function offeredToolIdsForTurn(input: { enabledToolIds: string[]; conversationId: string | null; forceRemote?: boolean; supportsToolApproval: boolean }): string[] {
   const { conversationId, supportsToolApproval, forceRemote } = input;
   const remoteActive = servingEngine({ forceRemote, conversationId }) === 'remote';
+  const offline = isOffline();
   const enabledToolIds = input.enabledToolIds.filter(id => {
     if (!toolAvailability(id).available) return false;
+    if (offline && NEEDS_CONNECTION.includes(id)) return false;
     return !(remoteActive && handlesPrivateData(id));
   });
   if (supportsToolApproval) return enabledToolIds;
