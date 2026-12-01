@@ -211,14 +211,12 @@ const MainTabs: React.FC = () => {
 export const AppNavigator: React.FC = () => {
   const { colors, isDark } = useTheme();
   const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
-  const downloadedModels = useAppStore((s) => s.downloadedModels);
   const steps = useMemo(() => createSpotlightSteps(), []);
 
-  // Determine initial route
-  let initialRoute: keyof RootStackParamList = 'Onboarding';
-  if (hasCompletedOnboarding) {
-    initialRoute = downloadedModels.length > 0 ? 'Main' : 'ModelDownload';
-  }
+  // Once onboarding is done the app always opens on Home. Guides, first aid, calculators and checklists need no
+  // model, and Home's Assistant card offers a server or a model download when none is set up. Only the first run
+  // goes from onboarding on to the download screen.
+  const initialRoute: keyof RootStackParamList = hasCompletedOnboarding ? 'Main' : 'Onboarding';
 
   return (
     <SpotlightTourProvider

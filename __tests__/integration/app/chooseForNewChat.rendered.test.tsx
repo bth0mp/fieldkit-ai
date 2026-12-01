@@ -34,7 +34,7 @@ async function boot(opts: Partial<ModelsAppOptions>, inUse: { text?: string; ima
   t.rtl.act(() => { stores().useAppStore.setState({ activeModelId: inUse.text ?? null, activeImageModelId: inUse.image ?? null }); });
 }
 
-/** The app opens its download screen with no model, so the phone starts with one and loses it once Home is up. */
+/** The phone boots with one model and loses it once Home is up, so the chat choices start from nothing downloaded. */
 async function withNoDownloads() {
   const storage = require('@react-native-async-storage/async-storage');
   await (storage.default ?? storage).setItem('@local_llm/downloaded_models', '[]');
