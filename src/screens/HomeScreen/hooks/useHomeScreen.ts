@@ -63,6 +63,7 @@ export const useHomeScreen = (navigation: HomeScreenNavigationProp) => {
   const { runLANDiscovery } = useLANDiscovery({ navigation, setAlertState });
 
   useEffect(() => {
+    let scanTimer: ReturnType<typeof setTimeout> | null = null;
     const task = InteractionManager.runAfterInteractions(() => {
       loadData();
       if (!hasInitializedNativeSync) {
@@ -72,11 +73,15 @@ export const useHomeScreen = (navigation: HomeScreenNavigationProp) => {
       if (!hasRunLANDiscovery) {
         hasRunLANDiscovery = true;
         // Delay LAN scan so the home screen is fully rendered and interactive first
-        setTimeout(runLANDiscovery, 3000);
+        scanTimer = setTimeout(() => { scanTimer = null; runLANDiscovery(); }, 3000);
       }
     });
     isFirstMount.current = false;
-    return () => task.cancel();
+    return () => {
+      task.cancel();
+      // A scan that has not started belongs to a screen that is gone: its offer would go nowhere.
+      if (scanTimer) { clearTimeout(scanTimer); hasRunLANDiscovery = false; }
+    };
 
   }, []);
 
