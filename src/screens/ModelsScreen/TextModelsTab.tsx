@@ -36,6 +36,8 @@ import { LITERT_FILE_META, LITERT_RECOMMENDED_MODEL, LITERT_PARENT_RECOMMENDED }
 import { modelManager } from '../../services';
 import { OfflineNotice } from './OfflineNotice';
 import { modelDownloadService } from '../../services/modelDownloadService';
+import { useFreeBytes } from '../../hooks/useFreeBytes';
+import { fileSpaceNote } from '../../services/downloadSpace';
 import { uniformDownloadId } from '../../services/modelDownloadService/uniformId';
 
 function hasNonSortFilters(fs: FilterState): boolean {
@@ -146,6 +148,7 @@ const ModelDetailView: React.FC<DetailProps> = ({
   }, [selectedModel.id, modelFiles]);
 
   const storeDownloads = useDownloadStore(state => state.downloads);
+  const freeBytes = useFreeBytes();
 
   const getFileCardState = (item: ModelFile) => {
     const modelKey = makeModelKey(selectedModel.id, item.name);
@@ -206,6 +209,7 @@ const ModelDetailView: React.FC<DetailProps> = ({
         downloadProgress={s.progress?.progress}
         downloadBytes={s.progress && !s.hasFailed ? { downloaded: s.progress.bytesDownloaded, total: s.progress.totalBytes } : undefined}
         isRepairingVision={s.repairingVision}
+        spaceNote={fileSpaceNote(item, !!s.downloaded || !!s.progress, freeBytes)}
         isCompatible={!fileExceedsBudget(item.size, ramGB)} runAnswer={textRunAnswer(item, { dirty: !!liteRTMeta })} testID={`file-card-${index}`}
         isActive={isInUse(s.downloadedModel)}
         onSelect={chooseHandler(s.downloadedModel)}

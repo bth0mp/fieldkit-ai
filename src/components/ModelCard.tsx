@@ -16,6 +16,7 @@ import {
 } from './ModelCardContent';
 import { QUEUED_ICON } from '../utils/downloadStatusIcon';
 import { formatBytes } from '../utils/formatBytes';
+import { SpaceNoteLine } from './SpaceNoteLine';
 import type { RunAnswer } from '../services/runAnswer';
 
 interface ModelCardProps {
@@ -53,6 +54,8 @@ interface ModelCardProps {
   incompatibleReason?: string;
   /** Whether the model runs on this phone; replaces the "Too large" badge when given. */
   runAnswer?: RunAnswer;
+  /** Warning line when the file does not fit in the free storage. */
+  spaceNote?: string;
   /** `owner/name` of the page a converted model came from; shown as `Original: ...`. */
   origin?: string;
   testID?: string;
@@ -190,6 +193,7 @@ export const ModelCard: React.FC<ModelCardProps> = ({
   isCompatible = true,
   incompatibleReason,
   runAnswer,
+  spaceNote,
   origin,
   testID,
   onPress,
@@ -289,6 +293,8 @@ export const ModelCard: React.FC<ModelCardProps> = ({
             detailLinesShownAbove={compact}
             testID={testID}
           />
+
+          <SpaceNoteLine note={spaceNote} testID={testID} />
 
           {!compact && model.downloads !== undefined && model.downloads > 0 && (
             <View style={styles.statsRow}>

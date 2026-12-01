@@ -75,6 +75,7 @@ describe('startModelDownload flow (real stores)', () => {
     mockDownloadModelBackground.mockReturnValue(new Promise(() => {}));
     startModelDownload('author/model', FILE); // queues, publishes pending row
     await startModelDownload('author/model', FILE); // second tap
+    await new Promise(r => setTimeout(r, 0)); // the first reads free space before it starts
     expect(mockDownloadModelBackground).toHaveBeenCalledTimes(1);
   });
 
