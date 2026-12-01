@@ -13,6 +13,8 @@ import { sunTimes } from './sunTools';
 import { distanceBearing } from './distanceTools';
 import { dateMath } from './dateTools';
 import { spellOut } from './spellTools';
+import { quickReference } from './quickReferenceTool';
+import { openGuide } from './guideTools';
 import logger from '../../utils/logger';
 import { isOffline } from '../networkStatus';
 import { isPrivateUrl, redirectTarget } from './urlGuard';
@@ -38,7 +40,15 @@ export async function executeToolCall(call: ToolCall): Promise<ToolResult> {
   }
 }
 
+/** Tools that only read what is on this phone. */
+const READERS = new Map<string, (call: ToolCall) => string | Promise<string>>([
+  ['quick_reference', quickReference],
+  ['open_guide', openGuide],
+]);
+
 async function dispatchTool(call: ToolCall): Promise<string> {
+  const reader = READERS.get(call.name);
+  if (reader) return reader(call);
   switch (call.name) {
     case 'web_search': {
       const q = requireString(call, 'query');

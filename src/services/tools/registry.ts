@@ -302,6 +302,42 @@ export const AVAILABLE_TOOLS: ToolDefinition[] = [
       },
     },
   },
+  {
+    id: 'quick_reference',
+    name: 'quick_reference',
+    displayName: 'Quick Reference',
+    // The LiteRT tool router reads only the first 100 characters of a description.
+    description: 'Look up a signal, code or scale on the Quick reference cards (distress signals, radio channels, Morse). Use this instead of recalling it. Example: "FRS channel 5".',
+    icon: 'grid',
+    userNote: 'Reads the cards built into this app, so it works with no connection. The chat shows a button that opens the card. Try: "what is the Pan-pan call?"',
+    parameters: {
+      query: {
+        type: 'string',
+        description: 'What to look up, e.g. "FRS channel 5" or "mayday"',
+        required: true,
+      },
+    },
+  },
+  {
+    id: 'open_guide',
+    name: 'open_guide',
+    displayName: 'Read Guide Page',
+    // The LiteRT tool router reads only the first 100 characters of a description.
+    description: 'Read one page of a field guide downloaded on this phone. Give the guide title or id and a page number. Example: guide "first aid", page 12.',
+    icon: 'file-text',
+    userNote: 'Reads a guide you have downloaded and taught, on this phone only. The chat shows a button that opens the guide. Offered only once a guide is downloaded.',
+    parameters: {
+      guide: {
+        type: 'string',
+        description: 'The guide id or title',
+        required: true,
+      },
+      page: {
+        type: 'number',
+        description: 'The page number, from 1. Leave out for the first page.',
+      },
+    },
+  },
 ];
 
 export function getToolsAsOpenAISchema(enabledToolIds: string[]) {

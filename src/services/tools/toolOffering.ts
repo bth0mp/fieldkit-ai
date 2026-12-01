@@ -8,6 +8,7 @@ import { calendarService } from '../calendar/calendarService';
 import { isConversationPrivate } from '../privateDataGuard';
 import { servingEngine } from '../servingEngine';
 import { isOffline } from '../networkStatus';
+import { useGuideLibraryStore, isOnPhone } from '../../features/guideLibrary/guideLibraryStore';
 import type { ToolDefinition } from './types';
 
 const MODULE_PRESENT: Record<NonNullable<ToolDefinition['requiredModule']>, () => boolean> = {
@@ -23,6 +24,11 @@ export function toolAvailability(toolId: string): { available: boolean; reason?:
 
 /** Tools that cannot work without a connection: with the phone offline they are not offered, so the model answers from the phone. */
 const NEEDS_CONNECTION = ['web_search', 'read_url'];
+
+/** Tools that are only worth offering when they have something to read: open_guide needs a downloaded guide. */
+const USEFUL_WHEN = new Map<string, () => boolean>([
+  ['open_guide', () => Object.values(useGuideLibraryStore.getState().guides).some(isOnPhone)],
+]);
 
 /** Tools that send what the model writes to the network: in a private chat they wait for the user's approval. */
 const NETWORK_TOOLS_GATED_IN_PRIVATE_CHATS = ['web_search', 'read_url'];
@@ -45,6 +51,7 @@ export function offeredToolIdsForTurn(input: { enabledToolIds: string[]; convers
   const enabledToolIds = input.enabledToolIds.filter(id => {
     if (!toolAvailability(id).available) return false;
     if (offline && NEEDS_CONNECTION.includes(id)) return false;
+    if (USEFUL_WHEN.get(id)?.() === false) return false;
     return !(remoteActive && handlesPrivateData(id));
   });
   if (supportsToolApproval) return enabledToolIds;

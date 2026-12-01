@@ -45,6 +45,21 @@ const createBubbleStyles = (colors: ThemeColors) => ({
     color: colors.textMuted,
     flex: 1,
   },
+  toolLinkChip: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 6,
+    marginTop: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  toolLinkChipText: {
+    ...TYPOGRAPHY.label,
+    color: colors.primary,
+  },
   toolDetailContainer: {
     marginTop: 6,
     paddingTop: 6,
