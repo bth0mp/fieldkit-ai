@@ -43,9 +43,11 @@ export const FieldKitCard: React.FC<Props> = ({ onOpen }) => {
 const createStyles = (colors: ThemeColors) => ({
   card: { marginBottom: 20, gap: SPACING.md },
   title: { ...TYPOGRAPHY.h3, color: colors.text },
-  buttons: { flexDirection: 'row' as const, gap: SPACING.sm },
+  buttons: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: SPACING.sm },
+  // Three to a row, so six tools fit on a narrow phone.
   button: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '28%' as const,
     minWidth: 0,
     alignItems: 'center' as const,
     gap: SPACING.xs,

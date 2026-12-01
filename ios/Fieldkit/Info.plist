@@ -50,6 +50,8 @@
 	<string>Fieldkit AI scans your local network to automatically discover LLM servers such as Ollama and LM Studio.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>This app needs access to your microphone for voice-to-text transcription using Whisper.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Used to read the compass, the level and the air pressure on the Compass screen.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>This app needs permission to save generated images to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
