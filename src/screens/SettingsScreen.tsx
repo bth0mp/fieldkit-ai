@@ -211,7 +211,7 @@ export const SettingsScreen: React.FC = () => {
 
         <SegmentedRow<'off' | 'on'>
           label="Field mode"
-          description="Saves battery. Shorter memory, no image generation. Applies the next time a model loads."
+          description="Saves battery. Shorter memory, no image generation. A loaded model restarts to apply it."
           options={[{ id: 'off', label: 'Off' }, { id: 'on', label: 'On' }]}
           current={fieldMode ? 'on' : 'off'}
           onSelect={(id) => fieldModeService.set(id === 'on')}

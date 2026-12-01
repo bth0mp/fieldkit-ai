@@ -43,7 +43,7 @@ describe('Field mode (rendered)', () => {
     t.useAppStore.getState().updateSettings({ contextLength: 4096 });
     const settings = rtl.render(React.createElement(t.SettingsScreen));
     expect(settings.getByText('Field mode')).toBeTruthy();
-    expect(settings.getByText('Saves battery. Shorter memory, no image generation. Applies the next time a model loads.')).toBeTruthy();
+    expect(settings.getByText('Saves battery. Shorter memory, no image generation. A loaded model restarts to apply it.')).toBeTruthy();
     rtl.fireEvent.press(settings.getByTestId('field-mode-on'));
     settings.unmount();
 
@@ -60,6 +60,33 @@ describe('Field mode (rendered)', () => {
     expect(attached.textContent.startsWith('a'.repeat(4096))).toBe(true);
     expect(attached.textContent.startsWith('a'.repeat(4097))).toBe(false);
   }, 30000);
+
+  it('reloads a loaded model at 2048 when Field mode turns on, and at the saved 4096 when it turns off', async () => {
+    power({});
+    const t = await setup();
+    const { rtl, React, boundary } = t;
+    const { activeModelService } = require('../../../src/services/activeModelService');
+    const stopSync = require('../../../src/services/fieldModeSync').startFieldModeSync();
+    t.useAppStore.getState().updateSettings({ contextLength: 4096 });
+    await activeModelService.loadTextModel('m');
+    const ctx = () => {
+      const calls = boundary.llama!.module.initLlama.mock.calls;
+      return { count: calls.length, n_ctx: (calls[calls.length - 1][0] as { n_ctx: number }).n_ctx };
+    };
+    expect(ctx().n_ctx).toBe(4096);
+    const settings = rtl.render(React.createElement(t.SettingsScreen));
+
+    const before = ctx().count;
+    rtl.fireEvent.press(settings.getByTestId('field-mode-on'));
+    await rtl.waitFor(() => expect(ctx().count).toBe(before + 1));
+    expect(ctx().n_ctx).toBe(2048);
+
+    rtl.fireEvent.press(settings.getByTestId('field-mode-off'));
+    await rtl.waitFor(() => expect(ctx().count).toBe(before + 2));
+    expect(ctx().n_ctx).toBe(4096);
+    settings.unmount();
+    stopSync();
+  }, 40000);
 
   it('caps a LiteRT model at 2048 tokens while the saved 4096 stays saved', async () => {
     const t = await setupChatScreen({ engine: 'litert', deferInitialLoad: true });

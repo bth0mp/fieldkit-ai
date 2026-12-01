@@ -1,8 +1,8 @@
 /**
  * Field mode and a model that is already loaded. The context cap applies when a model loads, so turning
- * Field mode on (by hand or from the low-battery offer) would change nothing until the next load. This
- * reloads the loaded local text model with the cap, but only when the cap would change something, and never
- * while a reply is being made: it waits for the reply to end.
+ * Field mode on or off (by hand or from the low-battery offer) would change nothing until the next load. This
+ * reloads the loaded local text model with the cap (on) or at its saved context (off), but only when the cap
+ * would change something, and never while a reply is being made: it waits for the reply to end.
  */
 import { useAppStore } from '../stores/appStore';
 import { APP_CONFIG } from '../constants';
@@ -31,13 +31,13 @@ function loadedModelExceedsCap(): string | null {
 
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-async function applyToLoadedModel(): Promise<void> {
+async function applyToLoadedModel(on: boolean): Promise<void> {
   retryTimer = null;
-  if (useAppStore.getState().settings.fieldMode !== true) return;
+  if ((useAppStore.getState().settings.fieldMode === true) !== on) return;
   const id = loadedModelExceedsCap();
   if (!id) return;
   if (busy()) {
-    retryTimer = setTimeout(() => { applyToLoadedModel().catch(() => {}); }, RETRY_MS);
+    retryTimer = setTimeout(() => { applyToLoadedModel(on).catch(() => {}); }, RETRY_MS);
     return;
   }
   try {
@@ -58,8 +58,10 @@ export function startFieldModeSync(): () => void {
     const on = state.settings.fieldMode === true;
     if (on === last) return;
     last = on;
+    // A reload still waiting for a reply to end never happened, so turning off has nothing to undo.
+    const unapplied = retryTimer !== null;
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
-    if (on) applyToLoadedModel().catch(() => {});
+    if (on || !unapplied) applyToLoadedModel(on).catch(() => {});
   });
   stop = () => {
     unsub();
