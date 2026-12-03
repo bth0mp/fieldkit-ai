@@ -3,7 +3,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { openCitedDocument } from '../../features/guideLibrary/openCitedDocument';
-import { guideLibraryService } from '../../features/guideLibrary/guideLibraryService';
 import type { ToolLink } from '../../services/tools/toolLinks';
 import { ChatMessage } from '../../components';
 import { prepareMessageForSpeech } from '../../utils/messageContent';
@@ -48,10 +47,10 @@ const MessageRendererInner: React.FC<MessageRendererProps> = (props) => {
   const msg = item as Message;
   const animateEntry = animateLastN > 0 && index >= displayMessagesLength - animateLastN;
   const isStreamingThis = item.id === 'streaming';
-  // A guide opens in the phone's PDF viewer, which does not take a page; a card opens on its own screen.
+  // A card opens on its own screen; a guide opens at the page the tool read.
   const openToolLink = (link: ToolLink) => {
     if (link.kind === 'card') navigation.navigate('QuickReference', { cardId: link.cardId });
-    else guideLibraryService.open(link.guideId);
+    else navigation.navigate('GuidePage', { guideId: link.guideId, page: link.page });
   };
 
   // The speak button (when speech is registered) lives in the meta row.
