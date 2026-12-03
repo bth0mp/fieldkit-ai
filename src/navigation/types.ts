@@ -22,6 +22,7 @@ export type RootStackParamList = {
   EditHome: undefined;
   HomeSearch: undefined;
   DocumentPreview: { filePath: string; fileName: string; fileSize: number };
+  GuidePage: { guideId: string; page: number };
   // Former SettingsStack
   ModelSettings: undefined;
   RemoteServers: undefined;

@@ -7,8 +7,12 @@ import com.facebook.react.bridge.Promise
 import com.bth0mp.fieldkit.SafePromise
 import io.legere.pdfiumandroid.PdfDocument
 import io.legere.pdfiumandroid.PdfiumCore
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.ParcelFileDescriptor
+import com.facebook.react.bridge.Arguments
 import java.io.File
+import java.io.FileOutputStream
 
 class PDFExtractorModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
 
@@ -37,6 +41,60 @@ class PDFExtractorModule(reactContext: ReactApplicationContext) : ReactContextBa
         page.close()
         // A form feed ends every page, empty ones too, so the JS side can count pages.
         sb.append("\u000C")
+    }
+
+    /**
+     * Draw one page (numbered from 1) as a PNG `width` pixels wide, so the app can show the page a reply cited.
+     * Only the newest page is kept in the cache: each render clears the ones before it.
+     */
+    @ReactMethod
+    fun renderPage(filePath: String, page: Double, width: Double, promise: Promise) {
+        Thread {
+            try {
+                val file = File(filePath)
+                if (!file.exists()) {
+                    safeReject(promise, "PDF_ERROR", "File not found: $filePath")
+                    return@Thread
+                }
+                val fd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+                val doc = PdfiumCore(reactApplicationContext).newDocument(fd)
+                try {
+                    val index = page.toInt() - 1
+                    if (index < 0 || index >= doc.getPageCount()) {
+                        safeReject(promise, "PDF_PAGE", "There is no page ${page.toInt()}")
+                        return@Thread
+                    }
+                    val pdfPage = doc.openPage(index)
+                    try {
+                        val w = width.toInt().coerceIn(200, 2000)
+                        val h = (w.toLong() * pdfPage.getPageHeightPoint() / maxOf(1, pdfPage.getPageWidthPoint()))
+                            .toInt().coerceIn(1, 4000)
+                        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                        bitmap.eraseColor(Color.WHITE)
+                        pdfPage.renderPageBitmap(bitmap, 0, 0, w, h)
+                        val dir = File(reactApplicationContext.cacheDir, "pdf-pages")
+                        dir.deleteRecursively()
+                        dir.mkdirs()
+                        // A new name each time, so the image view does not show a cached older page.
+                        val out = File(dir, "page-${System.currentTimeMillis()}.png")
+                        FileOutputStream(out).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        bitmap.recycle()
+                        val result = Arguments.createMap()
+                        result.putString("uri", "file://${out.absolutePath}")
+                        result.putInt("width", w)
+                        result.putInt("height", h)
+                        safeResolve(promise, result)
+                    } finally {
+                        pdfPage.close()
+                    }
+                } finally {
+                    doc.close()
+                    fd.close()
+                }
+            } catch (e: Exception) {
+                safeReject(promise, "PDF_ERROR", "Failed to draw the page: ${e.message}", e)
+            }
+        }.start()
     }
 
     @ReactMethod

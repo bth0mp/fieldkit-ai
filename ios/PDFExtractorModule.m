@@ -7,4 +7,10 @@ RCT_EXTERN_METHOD(extractText:(NSString *)filePath
                   resolver:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 
+RCT_EXTERN_METHOD(renderPage:(NSString *)filePath
+                  page:(double)page
+                  width:(double)width
+                  resolver:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
 @end

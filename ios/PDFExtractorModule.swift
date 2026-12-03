@@ -1,5 +1,6 @@
 import Foundation
 import PDFKit
+import UIKit
 
 @objc(PDFExtractorModule)
 class PDFExtractorModule: NSObject {
@@ -7,6 +8,51 @@ class PDFExtractorModule: NSObject {
   @objc
   static func requiresMainQueueSetup() -> Bool {
     return false
+  }
+
+  /// Draw one page (numbered from 1) as a PNG `width` pixels wide, so the app can show the page a reply cited.
+  /// Only the newest page is kept: each render clears the ones before it.
+  @objc
+  func renderPage(_ filePath: String, page: Double, width: Double, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
+    DispatchQueue.global(qos: .userInitiated).async {
+      let url = filePath.hasPrefix("file://") ? URL(string: filePath) : URL(fileURLWithPath: filePath)
+      guard let url = url, let document = PDFDocument(url: url) else {
+        reject("PDF_ERROR", "Could not open PDF file", nil as NSError?)
+        return
+      }
+      let index = Int(page) - 1
+      guard index >= 0, index < document.pageCount, let pdfPage = document.page(at: index) else {
+        reject("PDF_PAGE", "There is no page \(Int(page))", nil as NSError?)
+        return
+      }
+      let bounds = pdfPage.bounds(for: .mediaBox)
+      let w = min(max(width, 200), 2000)
+      let h = min(max(1, w * bounds.height / max(bounds.width, 1)), 4000)
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = 1
+      let image = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: format).image { ctx in
+        UIColor.white.setFill()
+        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.cgContext.translateBy(x: 0, y: h)
+        ctx.cgContext.scaleBy(x: w / bounds.width, y: -h / bounds.height)
+        pdfPage.draw(with: .mediaBox, to: ctx.cgContext)
+      }
+      do {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pdf-pages")
+        try? FileManager.default.removeItem(at: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // A new name each time, so the image view does not show a cached older page.
+        let out = dir.appendingPathComponent("page-\(Int(Date().timeIntervalSince1970 * 1000)).png")
+        guard let data = image.pngData() else {
+          reject("PDF_ERROR", "Could not encode the page", nil as NSError?)
+          return
+        }
+        try data.write(to: out)
+        resolve(["uri": out.absoluteString, "width": Int(w), "height": Int(h)])
+      } catch {
+        reject("PDF_ERROR", "Failed to draw the page: \(error.localizedDescription)", error as NSError)
+      }
+    }
   }
 
   @objc
