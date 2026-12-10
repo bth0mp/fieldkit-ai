@@ -70,15 +70,20 @@ describe('Project icons (rendered)', () => {
     expect(iconIn(list.getByTestId(`project-icon-${project.id}`))).toBe('cloud');
   });
 
-  it('built-in projects saved with a colour by an older version show their own icons, and a library project a book', () => {
+  it("built-in projects saved with a colour by an older version show their own icons, and a library project its subject's", () => {
     const { React, rtl, useProjectStore, ProjectsScreen, ProjectEditScreen } = boot();
     useProjectStore.getState().createProject({ id: 'library-water', name: 'Water', description: '', systemPrompt: 'x', icon: '#84CC16' });
+    useProjectStore.getState().createProject({ id: 'library-medical', name: 'Medical', description: '', systemPrompt: 'x', icon: '#84CC16' });
+    useProjectStore.getState().createProject({ id: 'library-somethingnew', name: 'New shelf', description: '', systemPrompt: 'x', icon: '#84CC16' });
     const list = rtl.render(React.createElement(ProjectsScreen, {}));
     expect(iconIn(list.getByTestId('project-icon-default-assistant'))).toBe('message-circle');
     expect(iconIn(list.getByTestId('project-icon-spanish-learning'))).toBe('globe');
     expect(iconIn(list.getByTestId('project-icon-code-review'))).toBe('code');
     expect(iconIn(list.getByTestId('project-icon-writing-helper'))).toBe('edit-3');
-    expect(iconIn(list.getByTestId('project-icon-library-water'))).toBe('book-open');
+    expect(iconIn(list.getByTestId('project-icon-library-water'))).toBe('droplet');
+    expect(iconIn(list.getByTestId('project-icon-library-medical'))).toBe('activity');
+    // A category this version has no icon for gets a book.
+    expect(iconIn(list.getByTestId('project-icon-library-somethingnew'))).toBe('book-open');
     list.unmount();
 
     // Its form shows that icon chosen, not the folder.
