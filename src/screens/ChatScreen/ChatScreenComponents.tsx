@@ -13,6 +13,7 @@ import { AnimatedEntry } from '../../components/AnimatedEntry';
 import { createStyles } from './styles';
 import { useTheme } from '../../theme';
 import { LockAwareModal } from '../../components/LockAwareModal';
+import { ProjectIcon } from '../../components/ProjectIcon';
 
 type StylesType = ReturnType<typeof createStyles>;
 type ColorsType = ReturnType<typeof useTheme>['colors'];
@@ -104,7 +105,7 @@ export const ChatHeader: React.FC<{
           </TouchableOpacity>
           <Text style={styles.headerSubtitleDivider}>·</Text>
           <TouchableOpacity style={styles.headerProjectRow} onPress={() => setShowProjectSelector(true)}>
-            <Icon name="folder" size={11} color={activeProject ? colors.primary : colors.textMuted} />
+            <ProjectIcon project={activeProject} size={11} color={activeProject ? colors.primary : colors.textMuted} />
             <Text style={[styles.headerSubtitle, { color: activeProject ? colors.primary : colors.textMuted }]} numberOfLines={1}>
               {activeProject ? activeProject.name : 'Default'}
             </Text>
@@ -148,9 +149,7 @@ export const EmptyChat: React.FC<{
     <AnimatedEntry index={3} staggerMs={60}>
       <TouchableOpacity style={styles.projectHint} onPress={() => setShowProjectSelector(true)}>
         <View style={styles.projectHintIcon}>
-          <Text style={styles.projectHintIconText}>
-            {activeProject?.name?.charAt(0).toUpperCase() || 'D'}
-          </Text>
+          <ProjectIcon project={activeProject} size={14} color={colors.primary} />
         </View>
         <Text style={styles.projectHintText}>
           Project: {activeProject?.name || 'Default'} — tap to change

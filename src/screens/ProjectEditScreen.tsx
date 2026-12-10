@@ -10,6 +10,7 @@ import {
   InteractionManager,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Feather';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AttachStep, useSpotlightTour } from 'react-native-spotlight-tour';
@@ -20,6 +21,7 @@ import type { ThemeColors, ThemeShadows } from '../theme';
 import { TYPOGRAPHY, SPACING } from '../constants';
 import { useProjectStore } from '../stores';
 import { RootStackParamList } from '../navigation/types';
+import { iconOf, PROJECT_ICONS } from '../utils/projectIcons';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'ProjectEdit'>;
 type RouteProps = RouteProp<RootStackParamList, 'ProjectEdit'>;
@@ -49,6 +51,7 @@ export const ProjectEditScreen: React.FC = () => {
     name: '',
     description: '',
     systemPrompt: '',
+    icon: 'folder' as string,
   });
 
   useEffect(() => {
@@ -57,6 +60,7 @@ export const ProjectEditScreen: React.FC = () => {
         name: existingProject.name,
         description: existingProject.description,
         systemPrompt: existingProject.systemPrompt,
+        icon: iconOf(existingProject),
       });
     }
   }, [existingProject]);
@@ -76,12 +80,14 @@ export const ProjectEditScreen: React.FC = () => {
         name: formData.name.trim(),
         description: formData.description.trim(),
         systemPrompt: formData.systemPrompt.trim(),
+        icon: formData.icon,
       });
     } else {
       createProject({
         name: formData.name.trim(),
         description: formData.description.trim(),
         systemPrompt: formData.systemPrompt.trim(),
+        icon: formData.icon,
       });
     }
 
@@ -123,6 +129,22 @@ export const ProjectEditScreen: React.FC = () => {
               placeholderTextColor={colors.textMuted}
             />
           </AttachStep>
+
+          {/* Icon */}
+          <Text style={styles.label}>Icon</Text>
+          <View style={styles.iconGrid} accessibilityRole="radiogroup" accessibilityLabel="Icon">
+            {PROJECT_ICONS.map(([name, label]) => {
+              const chosen = formData.icon === name;
+              return (
+                <TouchableOpacity key={name} testID={`project-icon-option-${name}`}
+                  style={[styles.iconOption, chosen && styles.iconOptionChosen]}
+                  onPress={() => setFormData({ ...formData, icon: name })}
+                  accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: chosen }}>
+                  <Icon name={name} size={18} color={chosen ? colors.background : colors.textSecondary} />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
           {/* Description */}
           <Text style={styles.label}>Description</Text>
@@ -222,6 +244,23 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
     borderRadius: 8,
     padding: SPACING.md,
     color: colors.text,
+  },
+  iconGrid: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    gap: SPACING.sm,
+  },
+  // A full 44-high touch target each.
+  iconOption: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: colors.surface,
+  },
+  iconOptionChosen: {
+    backgroundColor: colors.primary,
   },
   textArea: {
     minHeight: 180,

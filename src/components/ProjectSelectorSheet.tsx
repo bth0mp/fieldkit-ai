@@ -6,7 +6,8 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { AppSheet } from './AppSheet';
-import { useThemedStyles } from '../theme';
+import { useTheme, useThemedStyles } from '../theme';
+import { ProjectIcon } from './ProjectIcon';
 import type { ThemeColors, ThemeShadows } from '../theme';
 import { TYPOGRAPHY, SPACING } from '../constants';
 import { Project } from '../types';
@@ -26,6 +27,7 @@ export const ProjectSelectorSheet: React.FC<ProjectSelectorSheetProps> = ({
   activeProject,
   onSelectProject,
 }) => {
+  const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
 
   const handleSelect = (project: Project | null) => {
@@ -50,7 +52,7 @@ export const ProjectSelectorSheet: React.FC<ProjectSelectorSheetProps> = ({
           onPress={() => handleSelect(null)}
         >
           <View style={styles.projectOptionIcon}>
-            <Text style={styles.projectOptionIconText}>D</Text>
+            <ProjectIcon project={null} size={18} color={colors.primary} />
           </View>
           <View style={styles.projectOptionInfo}>
             <Text style={styles.projectOptionName}>Default</Text>
@@ -73,9 +75,7 @@ export const ProjectSelectorSheet: React.FC<ProjectSelectorSheetProps> = ({
             onPress={() => handleSelect(project)}
           >
             <View style={styles.projectOptionIcon}>
-              <Text style={styles.projectOptionIconText}>
-                {project.name.charAt(0).toUpperCase()}
-              </Text>
+              <ProjectIcon project={project} size={18} color={colors.primary} />
             </View>
             <View style={styles.projectOptionInfo}>
               <Text style={styles.projectOptionName}>{project.name}</Text>
@@ -118,11 +118,6 @@ const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     marginRight: 12,
-  },
-  projectOptionIconText: {
-    ...TYPOGRAPHY.h2,
-    fontWeight: '600' as const,
-    color: colors.primary,
   },
   projectOptionInfo: {
     flex: 1,

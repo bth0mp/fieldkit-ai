@@ -224,9 +224,11 @@ describe('ProjectDetailScreen', () => {
       expect(queryByText('A test project description')).toBeNull();
     });
 
-    it('shows project initial in icon', () => {
-      const { getByText } = render(<ProjectDetailScreen />);
-      expect(getByText('T')).toBeTruthy();
+    it("shows the project's icon, not its initial", () => {
+      const { UNSAFE_root, queryByText } = render(<ProjectDetailScreen />);
+      // A project saved with no icon wears the folder.
+      expect(UNSAFE_root.findAll((n: any) => n.props.name === 'folder').length).toBeGreaterThan(0);
+      expect(queryByText('T')).toBeNull();
     });
 
     it('shows chat count stat', () => {

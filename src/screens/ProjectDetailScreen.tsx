@@ -11,6 +11,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Swipeable from 'react-native-gesture-handler/Swipeable';
 import Icon from 'react-native-vector-icons/Feather';
 import { Button } from '../components/Button';
+import { ProjectIcon } from '../components/ProjectIcon';
 import { CustomAlert, showAlert, hideAlert, AlertState, initialAlertState } from '../components/CustomAlert';
 import { useTheme, useThemedStyles } from '../theme';
 import { createStyles } from './ProjectDetailScreen.styles';
@@ -182,9 +183,7 @@ export const ProjectDetailScreen: React.FC = () => {
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <View style={styles.projectIcon}>
-            <Text style={styles.projectIconText}>
-              {project.name.charAt(0).toUpperCase()}
-            </Text>
+            <ProjectIcon project={project} size={16} color={colors.textMuted} />
           </View>
           <Text style={styles.headerTitle} numberOfLines={1}>{project.name}</Text>
         </View>

@@ -182,12 +182,14 @@ describe('ProjectsScreen', () => {
       expect(getByText('A detailed project description')).toBeTruthy();
     });
 
-    it('shows the first letter icon for each project', () => {
-      const project = createProject({ name: 'Spanish Learning' });
+    it("shows each project's icon, not its first letter", () => {
+      const project = createProject({ name: 'Spanish Learning', icon: 'globe' });
       useProjectStore.setState({ projects: [project] });
 
-      const { getByText } = render(<ProjectsScreen />);
-      expect(getByText('S')).toBeTruthy();
+      const { getByTestId, queryByText } = render(<ProjectsScreen />);
+      const icon = getByTestId(`project-icon-${project.id}`).findAll((n: any) => n.props.name === 'globe');
+      expect(icon.length).toBeGreaterThan(0);
+      expect(queryByText('S')).toBeNull();
     });
 
     it('shows chat count for each project', () => {

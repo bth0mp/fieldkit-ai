@@ -250,6 +250,7 @@ describe('ProjectEditScreen', () => {
         name: 'Test Project',
         description: 'Test desc',
         systemPrompt: 'Be helpful',
+        icon: 'folder',
       });
       expect(mockGoBack).toHaveBeenCalled();
     });
@@ -291,6 +292,7 @@ describe('ProjectEditScreen', () => {
         name: 'My New Project',
         description: 'A description',
         systemPrompt: 'You are helpful',
+        icon: 'folder',
       });
       expect(mockGoBack).toHaveBeenCalled();
     });
@@ -308,6 +310,7 @@ describe('ProjectEditScreen', () => {
         name: 'Trimmed Name',
         description: 'Trimmed Desc',
         systemPrompt: 'Trimmed Prompt',
+        icon: 'folder',
       });
     });
   });
