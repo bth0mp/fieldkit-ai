@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Switch } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useTheme, useThemedStyles } from '../theme';
 import { Button } from '../components/Button';
+import { AppSwitch } from '../components/AppSwitch';
 import {
   ALWAYS_SHOWN, homeLayoutService, useHomeLayoutStore, type HomeCardId,
 } from '../features/home/homeLayout';
@@ -58,12 +59,11 @@ export const EditHomeScreen: React.FC = () => {
             {ALWAYS_SHOWN.includes(id) ? (
               <Text style={styles.note}>Always on Home</Text>
             ) : (
-              <Switch
+              <AppSwitch
                 testID={`edit-home-show-${id}`}
                 accessibilityLabel={`Show ${CARD_NAMES[id]} on Home`}
                 value={!hidden.includes(id)}
                 onValueChange={on => homeLayoutService.setHidden(id, !on)}
-                trackColor={{ false: colors.border, true: colors.primary }}
               />
             )}
             {mover(id, -1, index === 0)}

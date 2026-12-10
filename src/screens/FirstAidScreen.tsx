@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { View, Text, TouchableOpacity, Switch, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useTheme, useThemedStyles } from '../theme';
 import { Button } from '../components/Button';
+import { AppSwitch } from '../components/AppSwitch';
 import { CustomAlert, showAlert, hideAlert, initialAlertState, type AlertState } from '../components/CustomAlert';
 import { cprBeat } from '../features/firstAid/cprBeat';
 import { elapsedText, onAtText, useTourniquetClocks, type TourniquetClock } from '../features/firstAid/tourniquetClocks';
@@ -84,8 +85,8 @@ export const FirstAidScreen: React.FC = () => {
         <Text style={styles.source}>The beat stops while you're in another app.</Text>
         <View style={styles.vibrateRow}>
           <Text style={styles.vibrateLabel}>Vibrate</Text>
-          <Switch value={beat.vibrate} onValueChange={cprBeat.setVibrate} accessibilityLabel="Vibrate with each beat"
-            testID="first-aid-vibrate" trackColor={{ true: colors.primary, false: colors.border }} />
+          <AppSwitch value={beat.vibrate} onValueChange={cprBeat.setVibrate} accessibilityLabel="Vibrate with each beat"
+            testID="first-aid-vibrate" />
         </View>
 
         <Text style={styles.sectionTitle} accessibilityRole="header">Tourniquets</Text>

@@ -5,7 +5,6 @@ import {
   Text,
   FlatList,
   TouchableOpacity,
-  Switch,
   ActivityIndicator,
   Alert,
   Platform,
@@ -18,6 +17,7 @@ import { pick, isErrorWithCode, errorCodes } from '@react-native-documents/picke
 import { resolvePickedFileUri } from '../utils/resolvePickedFileUri';
 import logger from '../utils/logger';
 import { useTheme, useThemedStyles } from '../theme';
+import { AppSwitch } from '../components/AppSwitch';
 import { createStyles } from './KnowledgeBaseScreen.styles';
 import { useProjectStore } from '../stores';
 import { ragService } from '../services/rag';
@@ -180,11 +180,10 @@ export const KnowledgeBaseScreen: React.FC = () => {
         <Text style={styles.docName} numberOfLines={1}>{item.name}</Text>
         <Text style={styles.docSize}>{formatFileSize(item.size)}</Text>
       </View>
-      <Switch
+      <AppSwitch
         accessibilityLabel={`Use ${item.name}`}
         value={item.enabled === 1}
         onValueChange={(val) => handleToggleDocument(item.id, val)}
-        trackColor={{ false: colors.border, true: colors.primary }}
       />
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${item.name}`} style={styles.docDelete} onPress={() => handleDeleteDocument(item)}>
         <Icon name="trash-2" size={16} color={colors.error} />

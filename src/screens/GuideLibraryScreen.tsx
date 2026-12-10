@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { LIST_CLIPPING_PROPS } from '../constants/listClipping';
-import { View, Text, TextInput, TouchableOpacity, SectionList, ActivityIndicator, Switch } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, SectionList, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/Feather';
 import { useTheme, useThemedStyles } from '../theme';
 import { Button } from '../components/Button';
+import { AppSwitch } from '../components/AppSwitch';
 import { CustomAlert, showAlert, hideAlert, initialAlertState, type AlertState } from '../components/CustomAlert';
 import { formatBytes } from '../utils/formatBytes';
 import type { Catalogue, GuideCategory, GuideEntry } from '../features/guideLibrary/catalogue';
@@ -66,12 +67,11 @@ const TeachControl: React.FC<{ entry: GuideEntry; state: GuideState; styles: Sty
   return (
     <View style={styles.teach}>
       <Text style={styles.teachLabel}>Assistant knows this</Text>
-      <Switch
+      <AppSwitch
         testID={`guide-teach-${entry.id}`}
         accessibilityLabel={`Assistant knows ${entry.title}`}
         value={state.phase === 'taught'}
         onValueChange={on => { if (on) guideLibraryService.teach(entry.id); else guideLibraryService.unteach(entry.id); }}
-        trackColor={{ false: colors.border, true: colors.primary }}
       />
     </View>
   );
