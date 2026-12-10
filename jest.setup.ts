@@ -13,6 +13,25 @@ try {
   // Built-in matchers in v12.4+, or no matchers needed for basic tests
 }
 
+// A failed toBeNull() on a rendered element printed the element's whole React fiber graph, which takes seconds a
+// time. Inside a waitFor that is one poll every few seconds, so a wait for an element to go timed out even when
+// it went at once. The element is named in one line instead; anything else prints as before.
+const isRenderedElement = (value: unknown): value is { type: unknown; props: Record<string, unknown> } =>
+  typeof value === 'object' && value !== null && '_fiber' in value;
+expect.extend({
+  toBeNull(received: unknown) {
+    const id = isRenderedElement(received) ? received.props.testID : undefined;
+    const testID = id ? ` testID="${String(id)}"` : '';
+    const shown = isRenderedElement(received)
+      ? `<${String(received.type)}${testID}> (a rendered element)`
+      : this.utils.printReceived(received);
+    return {
+      pass: received === null,
+      message: () => `${this.utils.matcherHint('toBeNull', 'received', '', { isNot: this.isNot })}\n\nReceived: ${shown}`,
+    };
+  },
+});
+
 // Raise RNTL's async-util timeout (waitFor/findBy) from the 1s default to 5s. Under heavy
 // parallelism (the pre-push --findRelatedTests run fans hundreds of Message-importing
 // suites across all workers), the 1s default starves — a genuinely-passing waitFor poll
