@@ -14,7 +14,13 @@ export const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
   // Read on the unlit light, which is black in every theme.
   lightHint: { ...TYPOGRAPHY.body, color: SIGNAL_COLORS.lit, textAlign: 'center' as const },
   controls: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.lg },
-  start: { minHeight: 44 },
+  start: { minHeight: 44, marginTop: SPACING.sm },
+  message: {
+    ...TYPOGRAPHY.body, color: colors.text, backgroundColor: colors.surface, borderRadius: 8,
+    paddingHorizontal: SPACING.md, minHeight: 44,
+  },
+  // What goes out, in letters and in Morse, so the person can check it before sending.
+  sending: { ...TYPOGRAPHY.body, color: colors.text, marginTop: SPACING.sm },
   switchRow: {
     flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const,
     minHeight: 44, marginTop: SPACING.sm,

@@ -103,6 +103,34 @@ describe('SOS signal (rendered)', () => {
     expect(lit()).toBe(false);
   }, 40000);
 
+  it('sends a typed message in Morse with letter and word gaps, and shows what goes out first', async () => {
+    const { rtl, ui, boundary, advance, watch } = await openSignal();
+    rtl.fireEvent.changeText(ui.getByTestId('signal-message'), 'ok!');
+    expect(ui.getByTestId('signal-sending')).toHaveTextContent('OK  --- -.-');
+    expect(ui.getByText('Morse has no code for !, so it is left out.')).toBeTruthy();
+
+    rtl.fireEvent.press(ui.getByText('Send message'));
+    expect(ui.getByLabelText('Signal light, sending OK')).toBeTruthy();
+    await advance(DOT_MS / 2);
+    // O, three dots dark between letters, K, then seven dark.
+    expect(await watch(30)).toBe('XXX.XXX.XXX...XXX.X.XXX.......');
+    expect(boundary.audioClicks()).toBe(6 + 1);
+
+    // A new message waits for the run to end: no run is sent half one, half the other.
+    rtl.fireEvent.changeText(ui.getByTestId('signal-message'), 'e e');
+    expect(await watch(30)).toBe('XXX.XXX.XXX...XXX.X.XXX.......');
+    expect(await watch(16)).toBe('X.......X.......');
+  }, 40000);
+
+  it('sends typed SOS as the distress signal, one run with no letter gaps', async () => {
+    const { rtl, ui, advance, watch } = await openSignal();
+    rtl.fireEvent.changeText(ui.getByTestId('signal-message'), 'sos');
+    expect(ui.getByText('Send SOS')).toBeTruthy();
+    rtl.fireEvent.press(ui.getByText('Send SOS'));
+    await advance(DOT_MS / 2);
+    expect(await watch(ONE_RUN.length)).toBe(ONE_RUN);
+  }, 40000);
+
   it("is offered under the Distress signals card that Home's Signals button opens", async () => {
     const { rtl, ui } = await bootHome({ totalGB: 12 });
     rtl.fireEvent.press(ui.getByTestId('emergency-signals'));

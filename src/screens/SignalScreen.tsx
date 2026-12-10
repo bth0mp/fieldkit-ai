@@ -1,11 +1,11 @@
 import React, { useCallback, useSyncExternalStore } from 'react';
-import { View, Text, TouchableOpacity, Switch } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Feather';
 import { SIGNAL_COLORS, useTheme, useThemedStyles } from '../theme';
 import { Button } from '../components/Button';
-import { sosSignal } from '../features/signal/sosSignal';
+import { MAX_MESSAGE_CHARS, morseOf, sosSignal } from '../features/signal/sosSignal';
 import { setKeepScreenOn } from '../services/screenAwake';
 import { createStyles } from './SignalScreen.styles';
 
@@ -30,6 +30,8 @@ export const SignalScreen: React.FC = () => {
   }, [signal.running]));
 
   const lightColor = signal.lit ? SIGNAL_COLORS.lit : SIGNAL_COLORS.unlit;
+  const sending = morseOf(signal.message);
+  const isSos = sending.text === 'SOS';
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -42,14 +44,25 @@ export const SignalScreen: React.FC = () => {
         <View style={styles.headerButton} />
       </View>
       <View testID="signal-light" style={[styles.light, { backgroundColor: lightColor }]}
-        accessibilityLabel={signal.running ? 'Signal light, sending SOS' : 'Signal light, off'}>
+        accessibilityLabel={signal.running ? `Signal light, sending ${sending.text}` : 'Signal light, off'}>
         {!signal.running && (
           <Text style={styles.lightHint}>Turn the screen brightness all the way up, then point the screen at who you want to see it.</Text>
         )}
       </View>
       <View style={styles.controls}>
-        <Button title={signal.running ? 'Stop' : 'Send SOS'} variant={signal.running ? 'outline' : 'primary'} style={styles.start}
-          testID="signal-toggle" accessibilityLabel={signal.running ? 'Stop sending SOS' : 'Send SOS'}
+        <TextInput testID="signal-message" style={styles.message} value={signal.message} onChangeText={sosSignal.setMessage}
+          placeholder="Message (empty sends SOS)" placeholderTextColor={colors.textMuted}
+          accessibilityLabel="Message to send in Morse. Empty sends SOS" maxLength={MAX_MESSAGE_CHARS}
+          autoCapitalize="characters" autoCorrect={false} />
+        <Text testID="signal-sending" style={styles.sending} accessibilityLabel={`Sends ${sending.text}`}>
+          {`${sending.text}  ${sending.code}`}
+        </Text>
+        {sending.leftOut.length > 0 && (
+          <Text style={styles.source}>{`Morse has no code for ${sending.leftOut.join(' ')}, so it is left out.`}</Text>
+        )}
+        <Button title={signal.running ? 'Stop' : isSos ? 'Send SOS' : 'Send message'} variant={signal.running ? 'outline' : 'primary'}
+          style={styles.start} testID="signal-toggle"
+          accessibilityLabel={signal.running ? `Stop sending ${sending.text}` : isSos ? 'Send SOS' : 'Send message'}
           onPress={() => (signal.running ? sosSignal.stop() : sosSignal.start())} />
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>Sound</Text>
