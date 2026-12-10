@@ -125,11 +125,6 @@ export const COLORS_NIGHT: ThemeColors = {
   divider: '#2A0707',
 };
 
-// ── Signal light ───────────────────────────────────────────────────
-// The SOS screen's light, the same in every theme: the brightest the screen can show, and off. A red Night theme
-// light would carry less far, and the person sending wants to be seen.
-export const SIGNAL_COLORS = { lit: '#FFFFFF', unlit: '#000000' } as const;
-
 // ── Light shadows ────────────────────────────────────────────────────
 // Uses CSS boxShadow (RN 0.76+ with New Architecture) for cross-platform
 // shadow rendering. Works identically on iOS and Android.
@@ -219,3 +214,8 @@ export function createElevation(colors: ThemeColors) {
     },
   } as const;
 }
+
+// ── Signal light ───────────────────────────────────────────────────
+// The SOS screen's light, the same in every theme: the brightest the screen can show, and off. A red Night theme
+// light would carry less far, and the person sending wants to be seen.
+export const SIGNAL_COLORS = { lit: '#FFFFFF', unlit: '#000000' } as const;
