@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, TouchableOpacity, Switch, ActivityIndicator, ScrollView, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView, Platform } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
 import { useIsFocused } from '@react-navigation/native';
 import { pick, isErrorWithCode, errorCodes } from '@react-native-documents/picker';
 
 import { resolvePickedFileUri } from '../utils/resolvePickedFileUri';
 import { Button } from '../components/Button';
+import { AppSwitch } from '../components/AppSwitch';
 import { showAlert, AlertState } from '../components/CustomAlert';
 import { ragService } from '../services/rag';
 import type { RagDocument } from '../services/rag';
@@ -140,8 +141,7 @@ export const KnowledgeBaseSection: React.FC<KBSectionProps> = ({ projectId, colo
                 <Text style={styles.kbDocName} numberOfLines={1}>{doc.name}</Text>
                 <Text style={styles.kbDocSize}>{formatFileSize(doc.size)}</Text>
               </View>
-              <Switch accessibilityLabel={`Use ${doc.name}`} value={doc.enabled === 1} onValueChange={(val) => handleToggleDocument(doc.id, val)}
-                trackColor={{ false: colors.border, true: colors.primary }} />
+              <AppSwitch accessibilityLabel={`Use ${doc.name}`} value={doc.enabled === 1} onValueChange={(val) => handleToggleDocument(doc.id, val)} />
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${doc.name}`} style={styles.kbDocDelete} onPress={() => handleDeleteDocument(doc)}>
                 <Icon name="trash-2" size={14} color={colors.error} />
               </TouchableOpacity>

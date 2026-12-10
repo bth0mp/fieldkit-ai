@@ -20,6 +20,18 @@ import { useAppStore } from '../../../src/stores/appStore';
 import { COLORS_NIGHT } from '../../../src/theme/palettes';
 
 describe('Night (red) theme', () => {
+  it("paints First aid's Vibrate switch red too: no platform teal thumb", () => {
+    useAppStore.setState({ themeMode: 'night' });
+    const { FirstAidScreen } = require('../../../src/screens/FirstAidScreen');
+    const screen = render(<FirstAidScreen />);
+    const vibrate = screen.getByLabelText('Vibrate with each beat');
+    // On: the thumb is the night background on the night accent; off: a muted red.
+    expect(vibrate.props.thumbTintColor ?? vibrate.props.thumbColor).toBe(COLORS_NIGHT.background);
+    expect(vibrate.props.onTintColor ?? vibrate.props.trackColor?.true).toBe(COLORS_NIGHT.primary);
+    fireEvent(vibrate, 'valueChange', false);
+    expect(screen.getByLabelText('Vibrate with each beat').props.thumbTintColor ?? screen.getByLabelText('Vibrate with each beat').props.thumbColor).toBe(COLORS_NIGHT.textMuted);
+  });
+
   beforeEach(() => { useAppStore.setState({ themeMode: 'light' }); });
 
   it('paints Settings with the night tokens after choosing Night (red)', () => {
