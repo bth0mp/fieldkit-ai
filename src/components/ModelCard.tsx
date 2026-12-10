@@ -179,6 +179,11 @@ const FailedSection: React.FC<{
   );
 };
 
+/** A card never recommends a model its own run line says won't run on this phone. */
+function shownRecommendation(recommended: RecommendedConfig | undefined, runAnswer: RunAnswer | undefined): RecommendedConfig | undefined {
+  return runAnswer?.verdict === 'wont' ? undefined : recommended;
+}
+
 export const ModelCard: React.FC<ModelCardProps> = ({
   model,
   file,
@@ -206,13 +211,14 @@ export const ModelCard: React.FC<ModelCardProps> = ({
   onCancel,
   compact,
   isTrending,
-  recommended,
+  recommended: recommendedProp,
   supportsAcceleration,
   goodFor,
   labels,
   failedState,
 }) => {
   const styles = useThemedStyles(createStyles);
+  const recommended = shownRecommendation(recommendedProp, runAnswer);
 
   const quantInfo = resolveQuantInfo(file, downloadedModel);
   const fileSize = resolveFileSize(file, downloadedModel);

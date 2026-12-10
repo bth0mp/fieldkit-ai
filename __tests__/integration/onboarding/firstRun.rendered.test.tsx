@@ -110,6 +110,39 @@ describe('First run', () => {
     expect(navigation.replace).toHaveBeenCalledWith('Main');
   });
 
+  describe('the curated on-device model (Android)', () => {
+    const { Platform } = require('react-native');
+    const realOS = Platform.OS;
+    afterEach(() => { Platform.OS = realOS; });
+
+    async function modelCardOn(totalGB: number) {
+      Platform.OS = 'android';
+      const DeviceInfo = require('react-native-device-info');
+      DeviceInfo.getTotalMemory = jest.fn(async () => totalGB * 1024 ** 3);
+      // The phone's memory is read once and kept; a new phone (test) reads it again.
+      await require('../../../src/services/hardware').hardwareService.refreshMemoryInfo();
+      installFetch();
+      const ui = render(<ModelDownloadScreen navigation={navigation} />);
+      await waitFor(() => { expect(ui.getByText('Gemma 4 E4B')).toBeTruthy(); }, { timeout: 5000 });
+      const { within } = require('@testing-library/react-native');
+      let card = ui.getByText('Gemma 4 E4B');
+      while (!String(card.props.testID ?? '').startsWith('litert-model-')) card = card.parent!;
+      return within(card);
+    }
+
+    it('is not called Recommended on a phone it says it will not run on', async () => {
+      const card = await modelCardOn(4);
+      expect(card.getByText(/^Won't run/)).toBeTruthy();
+      expect(card.queryByText('Recommended')).toBeNull();
+    });
+
+    it('is called Recommended on a phone it runs on', async () => {
+      const card = await modelCardOn(12);
+      expect(card.queryByText(/^Won't run/)).toBeNull();
+      expect(card.getByText('Recommended')).toBeTruthy();
+    });
+  });
+
   it('with a connection there is no offline note, and Skip for Now stays', async () => {
     installFetch();
     const ui = render(<ModelDownloadScreen navigation={navigation} />);
