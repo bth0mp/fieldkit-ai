@@ -125,6 +125,45 @@ export const COLORS_NIGHT: ThemeColors = {
   divider: '#2A0707',
 };
 
+// ── Sunlight palette (high contrast, for reading in bright light) ───
+// Black on white with no pale greys: in direct sun the light theme's soft greys wash out. Borders are dark enough
+// to see where a card or field ends, and the accent is a deep indigo that still reads as the app's colour.
+export const COLORS_SUNLIGHT: ThemeColors = {
+  // Primary accent
+  primary: '#2A1FB8',
+  primaryDark: '#1E168A',
+  primaryLight: '#4F46E5',
+
+  // Backgrounds
+  background: '#FFFFFF',
+  surface: '#F0F0F0',
+  surfaceLight: '#E0E0E0',
+  surfaceHover: '#D0D0D0',
+
+  // Text hierarchy
+  text: '#000000',
+  textSecondary: '#141414',
+  textMuted: '#2B2B2B',
+  textDisabled: '#575757',
+
+  // Borders
+  border: '#575757',
+  borderLight: '#3D3D3D',
+  borderFocus: '#2A1FB8',
+
+  // Semantic colors
+  success: '#141414',
+  warning: '#000000',
+  error: '#A00000',
+  trending: '#7A3300',
+  errorBackground: 'rgba(160, 0, 0, 0.12)',
+  info: '#141414',
+
+  // Special
+  overlay: 'rgba(0, 0, 0, 0.6)',
+  divider: '#575757',
+};
+
 // ── Light shadows ────────────────────────────────────────────────────
 // Uses CSS boxShadow (RN 0.76+ with New Architecture) for cross-platform
 // shadow rendering. Works identically on iOS and Android.

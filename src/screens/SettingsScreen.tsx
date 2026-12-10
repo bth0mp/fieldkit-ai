@@ -40,7 +40,7 @@ type NavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-const THEME_LABELS = { system: 'System', light: 'Light', dark: 'Dark', night: 'Night (red)' } as const;
+const THEME_LABELS = { system: 'System', light: 'Light', dark: 'Dark', night: 'Night (red)', sunlight: 'Sunlight (high contrast)' } as const;
 
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
@@ -136,6 +136,7 @@ export const SettingsScreen: React.FC = () => {
                 { mode: 'light' as const, icon: 'sun' },
                 { mode: 'dark' as const, icon: 'moon' },
                 { mode: 'night' as const, icon: 'eye-off' },
+                { mode: 'sunlight' as const, icon: 'eye' },
               ]).map(({ mode, icon }) => (
                 <TouchableOpacity
                   key={mode}
