@@ -16,6 +16,7 @@ import { Button } from '../components/Button';
 import { CustomAlert, showAlert, hideAlert, AlertState, initialAlertState } from '../components/CustomAlert';
 import { AnimatedEntry } from '../components/AnimatedEntry';
 import { AnimatedListItem } from '../components/AnimatedListItem';
+import { ProjectIcon } from '../components/ProjectIcon';
 import { useFocusTrigger } from '../hooks/useFocusTrigger';
 import { useTheme, useThemedStyles } from '../theme';
 import type { ThemeColors, ThemeShadows } from '../theme';
@@ -92,10 +93,8 @@ export const ProjectsScreen: React.FC = () => {
           style={styles.projectItem}
           onPress={() => handleProjectPress(item)}
         >
-          <View style={styles.projectIcon}>
-            <Text style={styles.projectIconText}>
-              {item.name.charAt(0).toUpperCase()}
-            </Text>
+          <View style={styles.projectIcon} testID={`project-icon-${item.id}`}>
+            <ProjectIcon project={item} size={14} color={colors.textMuted} />
           </View>
           <View style={styles.projectContent}>
             <View style={styles.projectNameRow}>
@@ -235,10 +234,6 @@ const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     marginRight: SPACING.sm,
-  },
-  projectIconText: {
-    ...TYPOGRAPHY.meta,
-    color: colors.textMuted,
   },
   projectContent: {
     flex: 1,

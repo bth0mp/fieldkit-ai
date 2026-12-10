@@ -152,13 +152,14 @@ describe('ProjectSelectorSheet', () => {
   // ============================================================================
   // First Letter Icon
   // ============================================================================
-  it('displays project first letter as icon', () => {
-    const { getByText } = render(
+  it('shows icons, not first letters: a speech bubble for Default and a folder for a project with none', () => {
+    const { UNSAFE_root, queryByText } = render(
       <ProjectSelectorSheet {...defaultProps} />,
     );
-    // Default shows "D", Alpha shows "A", Beta shows "B"
-    expect(getByText('D')).toBeTruthy();
-    expect(getByText('A')).toBeTruthy();
-    expect(getByText('B')).toBeTruthy();
+    const named = (name: string) => UNSAFE_root.findAll((n: any) => n.props.name === name && n.props.size !== undefined);
+    expect(named('message-square')).toHaveLength(1);
+    expect(named('folder').length).toBeGreaterThan(0);
+    expect(queryByText('D')).toBeNull();
+    expect(queryByText('A')).toBeNull();
   });
 });

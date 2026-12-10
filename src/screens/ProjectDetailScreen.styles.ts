@@ -36,11 +36,6 @@ export const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
     justifyContent: 'center' as const,
     marginRight: SPACING.sm,
   },
-  projectIconText: {
-    ...TYPOGRAPHY.body,
-    color: colors.textMuted,
-    fontWeight: '400' as const,
-  },
   headerTitle: {
     ...TYPOGRAPHY.h2,
     color: colors.text,
