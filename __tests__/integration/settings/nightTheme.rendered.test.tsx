@@ -17,7 +17,7 @@ jest.mock('../../../src/hooks/useFocusTrigger', () => ({ useFocusTrigger: () => 
 
 import { SettingsScreen } from '../../../src/screens/SettingsScreen';
 import { useAppStore } from '../../../src/stores/appStore';
-import { COLORS_NIGHT } from '../../../src/theme/palettes';
+import { COLORS_DARK, COLORS_NIGHT } from '../../../src/theme/palettes';
 
 describe('Night (red) theme', () => {
   beforeEach(() => { useAppStore.setState({ themeMode: 'light' }); });
@@ -36,5 +36,18 @@ describe('Night (red) theme', () => {
     while (node && !bg) { bg = flat(node)?.backgroundColor; node = node.parent; }
     expect(bg).toBeDefined();
     expect([COLORS_NIGHT.background, COLORS_NIGHT.surface]).toContain(bg);
+  });
+
+  it('repaints Settings when going from Dark to Night (red), both dark themes', () => {
+    useAppStore.setState({ themeMode: 'dark' });
+    const screen = render(<SettingsScreen />);
+    expect(StyleSheet.flatten(screen.getByText('Settings').props.style).color).toBe(COLORS_DARK.text);
+
+    fireEvent.press(screen.getByLabelText('Night (red)'));
+    expect(StyleSheet.flatten(screen.getByText('Settings').props.style).color).toBe(COLORS_NIGHT.text);
+    expect(StyleSheet.flatten(screen.getByText('Appearance').props.style).color).toBe(COLORS_NIGHT.text);
+
+    fireEvent.press(screen.getByLabelText('Dark'));
+    expect(StyleSheet.flatten(screen.getByText('Settings').props.style).color).toBe(COLORS_DARK.text);
   });
 });
