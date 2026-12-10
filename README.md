@@ -54,6 +54,8 @@ Fieldkit AI is free: no account, no ads, no purchases.
 
 - First aid: a CPR beat at 110 a minute, and clocks that show how long each tourniquet
   has been on.
+- SOS signal: the screen flashes SOS in Morse code, with a tone and vibration if you
+  want them.
 - Quick reference: distress and ground-to-air signals, the radio alphabet, Morse code,
   the Beaufort wind scale and United States radio channels.
 - Calculators: units, grid references (latitude/longitude, UTM, MGRS), sunrise, sunset
