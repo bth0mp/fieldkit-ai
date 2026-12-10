@@ -18,7 +18,14 @@ export const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
   // Sending, the light runs edge to edge: the controls sit on their own strip, so a lit light has an edge in
   // the light theme too.
   controlsSending: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
-  start: { minHeight: 44 },
+  start: { minHeight: 44, marginTop: SPACING.sm },
+  // Bordered, so it shows on the page and on the strip the controls sit on while sending.
+  message: {
+    ...TYPOGRAPHY.body, color: colors.text, backgroundColor: colors.background, borderRadius: 8,
+    borderWidth: 1, borderColor: colors.border, paddingHorizontal: SPACING.md, minHeight: 44,
+  },
+  // What goes out, in letters and in Morse, so the person can check it before sending.
+  sending: { ...TYPOGRAPHY.body, color: colors.text, marginTop: SPACING.sm },
   switchRow: {
     flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const,
     minHeight: 44, marginTop: SPACING.sm,
