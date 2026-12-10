@@ -1224,7 +1224,14 @@ export function installNativeBoundary(opts: InstallOpts = {}): NativeBoundary {
   if (speechFake) RN.NativeModules.FieldkitSpeech = speechFake.module;
   if (opts.pdf && fsFake) {
     const readFile = fsFake.module.readFile as (p: string) => Promise<string>;
-    RN.NativeModules.PDFExtractorModule = { extractText: jest.fn(async (p: string, maxChars: number) => (await readFile(p)).slice(0, maxChars)) };
+    RN.NativeModules.PDFExtractorModule = {
+      extractText: jest.fn(async (p: string, maxChars: number) => (await readFile(p)).slice(0, maxChars)),
+      // A drawn page: the PNG's name says which page of which file it is. The file must be there.
+      renderPage: jest.fn(async (p: string, page: number, width: number) => {
+        await readFile(p);
+        return { uri: `file:///cache/pdf-pages/${p.split('/').pop()}-page-${page}.png`, width, height: Math.round(width * 1.3) };
+      }),
+    };
   }
   // Mic permission is a device boundary: whisper STT refuses to start recording without RECORD_AUDIO
   // granted (whisperService.requestPermissions → PermissionsAndroid.request). Grant it when whisper is

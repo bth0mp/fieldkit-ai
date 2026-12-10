@@ -32,6 +32,10 @@ export interface GuideLibraryState {
 export const ownEntry = <T>(record: Record<string, T>, id: string): T | undefined =>
   Object.prototype.hasOwnProperty.call(record, id) ? record[id] : undefined;
 
+/** A guide's entry: the saved copy of a downloaded guide wins over the catalogue's. */
+export const entryOf = ({ saved, catalogue }: Pick<GuideLibraryState, 'saved' | 'catalogue'>, id: string): GuideEntry | undefined =>
+  ownEntry(saved, id) ?? catalogue.guides.find(g => g.id === id);
+
 /** A guide's state; undefined means not downloaded. */
 export const stateOf = (guides: Record<string, GuideState>, id: string): GuideState | undefined => ownEntry(guides, id);
 

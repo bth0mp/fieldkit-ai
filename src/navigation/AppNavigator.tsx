@@ -40,6 +40,7 @@ import {
   CompassScreen,
   EditHomeScreen,
   DocumentPreviewScreen,
+  GuidePageScreen,
   DownloadManagerScreen,
   ModelSettingsScreen,
   DeviceInfoScreen,
@@ -261,6 +262,7 @@ export const AppNavigator: React.FC = () => {
         <RootStack.Screen name="EditHome" component={EditHomeScreen} />
         <RootStack.Screen name="HomeSearch" component={HomeSearchScreen} />
         <RootStack.Screen name="DocumentPreview" component={DocumentPreviewScreen} />
+        <RootStack.Screen name="GuidePage" component={GuidePageScreen} />
         <RootStack.Screen name="ModelSettings" component={ModelSettingsScreen} />
         <RootStack.Screen name="RemoteServers" component={RemoteServersScreen} />
         <RootStack.Screen name="DeviceInfo" component={DeviceInfoScreen} />

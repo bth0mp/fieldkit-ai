@@ -3,7 +3,7 @@
  * the card or guide they read, and the chat turns that into a tappable "Open ..." chip.
  */
 import { QUICK_REFERENCE_CARDS } from '../../features/quickReference/cards';
-import { useGuideLibraryStore, ownEntry } from '../../features/guideLibrary/guideLibraryStore';
+import { useGuideLibraryStore, entryOf } from '../../features/guideLibrary/guideLibraryStore';
 
 export type ToolLink =
   | { kind: 'card'; cardId: string; label: string }
@@ -21,8 +21,7 @@ export function toolLinkFor(toolName: string | undefined, content: string): Tool
     const guideId = line(content, 'Guide id');
     const page = Number(line(content, 'Page'));
     if (!guideId || !Number.isInteger(page) || page < 1) return null;
-    const { catalogue, saved } = useGuideLibraryStore.getState();
-    const entry = ownEntry(saved, guideId) ?? catalogue.guides.find(g => g.id === guideId);
+    const entry = entryOf(useGuideLibraryStore.getState(), guideId);
     return entry ? { kind: 'guide', guideId, page, label: `Open ${entry.title}, p. ${page}` } : null;
   }
   return null;

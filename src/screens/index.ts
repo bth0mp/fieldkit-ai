@@ -22,6 +22,7 @@ export { CompassScreen } from './CompassScreen';
 export { EditHomeScreen } from './EditHomeScreen';
 export { ProjectChatsScreen } from './ProjectChatsScreen';
 export { DocumentPreviewScreen } from './DocumentPreviewScreen';
+export { GuidePageScreen } from './GuidePageScreen';
 export { ChatsListScreen } from './ChatsListScreen';
 export { LockScreen } from './LockScreen';
 ;

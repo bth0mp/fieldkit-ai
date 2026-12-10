@@ -11,6 +11,9 @@ const { PDFExtractorModule } = NativeModules;
 /** The native module ends every page with a form feed, so callers can tell where a page stops. */
 const PAGE_SEPARATOR = '\u000C';
 
+/** A drawn PDF page: a file:// PNG and its size in pixels. */
+export interface PageImage { uri: string; width: number; height: number }
+
 class PDFExtractor {
   /**
    * Check if the native PDF extraction module is available
@@ -39,6 +42,12 @@ class PDFExtractor {
     // The native side ends every page, the last one too, with the separator: the split leaves one empty tail.
     if (pages[pages.length - 1] === '') pages.pop();
     return pages;
+  }
+
+  /** Draw one page (numbered from 1) as a PNG `width` pixels wide. Rejects when the page does not exist. */
+  async renderPage(filePath: string, page: number, width: number): Promise<PageImage> {
+    if (!this.isAvailable()) throw new Error('PDF pages cannot be shown on this platform');
+    return PDFExtractorModule.renderPage(filePath, page, width);
   }
 
   /** The native text, each page ended by the form feed. */
