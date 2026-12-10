@@ -60,7 +60,7 @@ describe('deleting a chat deletes its files (rendered)', () => {
     t.rtl.fireEvent.press(home.getAllByTestId('delete-conversation-button')[0]);
     t.rtl.fireEvent.press(home.getByText('Delete'));
 
-    await t.rtl.waitFor(() => { expect(home.queryByText('Chat one')).toBeNull(); });
+    await t.rtl.waitFor(() => { expect(home.queryByText('Chat one')).not.toBeOnTheScreen(); });
     await t.rtl.waitFor(async () => { expect(await exists(A)).toBe(false); });
     expect(await exists(B)).toBe(false);
     expect(await exists(C)).toBe(true);

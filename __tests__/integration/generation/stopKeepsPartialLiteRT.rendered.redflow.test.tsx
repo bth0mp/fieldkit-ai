@@ -41,7 +41,7 @@ describe('Stop mid-generation keeps the partial — LiteRT engine (device 2026-0
     // Real gesture: the user taps STOP mid-stream.
     await rtl.act(async () => { rtl.fireEvent.press(view.getByTestId('stop-button')); });
 
-    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).toBeNull(); }, { timeout: 4000 });
+    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).not.toBeOnTheScreen(); }, { timeout: 4000 });
     await h.settle(50);
 
     // THE FIX — the LiteRT partial the user saw survives, not discarded.

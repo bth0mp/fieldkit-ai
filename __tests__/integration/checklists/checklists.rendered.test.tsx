@@ -158,7 +158,7 @@ describe('Checklists (rendered)', () => {
     expect(again.getByText('Day hike (0 of 2)')).toBeTruthy();
     rtl.fireEvent.press(again.getByText('Delete list'));
     await answer(again, 'Delete list?', 'Delete');
-    await rtl.waitFor(() => { expect(again.queryByText('Day hike (0 of 2)')).toBeNull(); });
+    await rtl.waitFor(() => { expect(again.queryByText('Day hike (0 of 2)')).not.toBeOnTheScreen(); });
     expect(again.getByText('Car kit (0 of 0)')).toBeTruthy();
   }, 60000); // ten seconds alone; over thirty when the pre-push hook runs every heavy suite at once
 

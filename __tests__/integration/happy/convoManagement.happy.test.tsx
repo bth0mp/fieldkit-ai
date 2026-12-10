@@ -37,6 +37,6 @@ describe('happy — delete a conversation via the real swipe gesture', () => {
     h.rtl.fireEvent.press(await h.rtl.waitFor(() => home.getByText('Delete')));
 
     // The conversation is gone from the Recent list.
-    await h.rtl.waitFor(() => { expect(home.queryByText('trip planning ideas')).toBeNull(); });
+    await h.rtl.waitFor(() => { expect(home.queryByText('trip planning ideas')).not.toBeOnTheScreen(); });
   });
 });

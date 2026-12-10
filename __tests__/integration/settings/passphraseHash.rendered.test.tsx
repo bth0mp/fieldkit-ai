@@ -67,7 +67,7 @@ async function bootApp(lockOn: boolean) {
   const rtl = requireRTL();
   const App = require('../../../App').default;
   const ui = rtl.render(React.createElement(App));
-  await rtl.waitFor(() => expect(ui.queryByTestId('app-loading')).toBeNull(), TIMEOUT);
+  await rtl.waitFor(() => expect(ui.queryByTestId('app-loading')).not.toBeOnTheScreen(), TIMEOUT);
   return { boundary, rtl, ui };
 }
 

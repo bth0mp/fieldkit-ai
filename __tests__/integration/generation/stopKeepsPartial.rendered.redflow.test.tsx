@@ -44,7 +44,7 @@ describe('Stop mid-generation keeps the shown partial (never discards output) �
     await rtl.act(async () => { rtl.fireEvent.press(view.getByTestId('stop-button')); });
 
     // The turn ends (input back to idle)…
-    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).toBeNull(); }, { timeout: 4000 });
+    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).not.toBeOnTheScreen(); }, { timeout: 4000 });
     await h.settle(50);
 
     // THE FIX — the partial the user saw is STILL there (persisted as the interrupted reply), not discarded.

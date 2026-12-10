@@ -46,7 +46,7 @@ describe('STT reclaim on send (memory-tight) — rendered characterization', () 
     }));
     await h.rtl.waitFor(() => { expect(sel.queryByTestId('models-row-text-ram')).not.toBeNull(); }, { timeout: 4000 });
     // Reclaimed: whisper no longer listed as in-memory; the text model still is.
-    await h.rtl.waitFor(() => { expect(sel.queryByTestId('models-row-speech-ram')).toBeNull(); }, { timeout: 4000 });
+    await h.rtl.waitFor(() => { expect(sel.queryByTestId('models-row-speech-ram')).not.toBeOnTheScreen(); }, { timeout: 4000 });
     expect(sel.queryByTestId('models-row-text-ram')).not.toBeNull();
   });
 });

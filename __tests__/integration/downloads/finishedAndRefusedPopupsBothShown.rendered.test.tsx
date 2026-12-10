@@ -80,7 +80,7 @@ describe('a finished download and a failed download', () => {
 
     // Closing the second leaves no pop-up.
     rtl.fireEvent.press(screen.getByText('OK'));
-    await rtl.waitFor(() => expect(screen.queryByText(failed)).toBeNull());
+    await rtl.waitFor(() => expect(screen.queryByText(failed)).not.toBeOnTheScreen());
     expect(screen.queryByText(ready)).toBeNull();
 
     // A pop-up raised after both were closed is seen too.

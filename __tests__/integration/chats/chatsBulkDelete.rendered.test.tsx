@@ -100,7 +100,7 @@ describe.each([
     expect(view.getByText(MESSAGE)).toBeTruthy();
     fireEvent.press(view.getByText('Delete'));
 
-    await waitFor(() => { expect(view.queryByText('Camp stove')).toBeNull(); });
+    await waitFor(() => { expect(view.queryByText('Camp stove')).not.toBeOnTheScreen(); });
     expect(view.queryByText('First aid')).toBeNull();
     expect(view.getByText('River crossing')).toBeTruthy();
     expect(view.queryByText(/selected$/)).toBeNull();
@@ -171,7 +171,7 @@ describe.each([
     fireEvent.press(view.getByLabelText('Delete selected'));
     expect(view.getByText('Delete 1 chat?')).toBeTruthy();
     fireEvent.press(view.getByText('Delete'));
-    await waitFor(() => { expect(view.queryByText('First aid')).toBeNull(); });
+    await waitFor(() => { expect(view.queryByText('First aid')).not.toBeOnTheScreen(); });
     fireEvent.changeText(view.getByPlaceholderText('Search chats'), '');
     expect(view.getByText('Camp stove')).toBeTruthy();
     expect(view.getByText('River crossing')).toBeTruthy();

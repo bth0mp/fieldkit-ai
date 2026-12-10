@@ -91,6 +91,6 @@ describe('iOS text retry (rendered, red-flow)', () => {
     // After retry the item leaves the failed state (queued/pending) so the user sees it is working
     // again, instead of a card that still reads "failed". RED before the feedback fix: iOS retry set
     // no status, so the card stayed failed until native events that never arrive here.
-    await waitFor(() => { expect(view.queryByTestId('dm-active-failed-count')).toBeNull(); });
+    await waitFor(() => { expect(view.queryByTestId('dm-active-failed-count')).not.toBeOnTheScreen(); });
   });
 });

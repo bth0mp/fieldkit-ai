@@ -186,7 +186,7 @@ describe('Guide library teaching (rendered)', () => {
     await rtl.waitFor(() => { expect(switchOf(again, 'test-knots').props.value).toBe(true); }, { timeout: 4000 });
     rtl.fireEvent(switchOf(again, 'test-knots'), 'valueChange', false);
     // Once off, a guide the catalogue no longer lists cannot be taught again, so the switch goes.
-    await rtl.waitFor(() => { expect(again.queryByTestId('guide-teach-test-knots')).toBeNull(); }, { timeout: 6000 });
+    await rtl.waitFor(() => { expect(again.queryByTestId('guide-teach-test-knots')).not.toBeOnTheScreen(); }, { timeout: 6000 });
     expect(await docsInFieldcraft()).toEqual([]);
     expect(again.getByText('No longer listed')).toBeTruthy();
     expect(again.getByTestId('guide-open-test-knots')).toBeTruthy();

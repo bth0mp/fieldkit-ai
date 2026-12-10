@@ -48,7 +48,7 @@ describe('Kiwix files (rendered): a download split into parts', () => {
     docs.remove(`${TREE}/wikipedia_en_all_maxi.zimaa`);
     docs.remove(`${TREE}/wikipedia_en_all_maxi.zimab`);
     rtl.fireEvent.press(screen.getByText('Check for new files'));
-    await rtl.waitFor(() => { expect(screen.queryByText('Not added')).toBeNull(); });
+    await rtl.waitFor(() => { expect(screen.queryByText('Not added')).not.toBeOnTheScreen(); });
     expect(screen.getByText('First aid and medical (1)')).toBeTruthy();
 
     // Picking a single part says the same thing about that part.
@@ -100,7 +100,7 @@ describe('Kiwix files (rendered): the "Not added" list', () => {
     // The user deletes it in a file manager and checks the folder again.
     boundary.documents!.remove(`${TREE}/notes.zim`);
     rtl.fireEvent.press(screen.getByText('Check for new files'));
-    await rtl.waitFor(() => { expect(screen.queryByText('Not added')).toBeNull(); });
+    await rtl.waitFor(() => { expect(screen.queryByText('Not added')).not.toBeOnTheScreen(); });
     expect(screen.getByText('First aid and medical (1)')).toBeTruthy();
   });
 });

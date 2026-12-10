@@ -83,7 +83,7 @@ describe('Tab bar (rendered)', () => {
     // 3. Back from that chat with its own back arrow is the Chats tab it came from; with the model now in use,
     // New chat opens a chat directly.
     rtl.fireEvent.press(rtl.within(ui.getByTestId('chat-screen')).UNSAFE_getAllByProps({ name: 'arrow-left' })[0]);
-    await rtl.waitFor(() => expect(ui.queryByTestId('chat-screen')).toBeNull(), TIMEOUT);
+    await rtl.waitFor(() => expect(ui.queryByTestId('chat-screen')).not.toBeOnTheScreen(), TIMEOUT);
     expect(ui.getByTestId('chats-tab')).toBeSelected();
     rtl.fireEvent.press(ui.getByTestId('new-chat-button'));
     await rtl.waitFor(() => expect(ui.getByTestId('chat-input')).toBeTruthy(), TIMEOUT);
@@ -91,7 +91,7 @@ describe('Tab bar (rendered)', () => {
 
     // Back to Chats with the chat's own back arrow, then on to Home.
     rtl.fireEvent.press(rtl.within(ui.getByTestId('chat-screen')).UNSAFE_getAllByProps({ name: 'arrow-left' })[0]);
-    await rtl.waitFor(() => expect(ui.queryByTestId('chat-screen')).toBeNull(), TIMEOUT);
+    await rtl.waitFor(() => expect(ui.queryByTestId('chat-screen')).not.toBeOnTheScreen(), TIMEOUT);
     rtl.fireEvent.press(ui.getByTestId('home-tab'));
     await rtl.waitFor(() => expect(ui.getByTestId('home-tab')).toBeSelected(), TIMEOUT);
 
@@ -100,7 +100,7 @@ describe('Tab bar (rendered)', () => {
     const projects = await rtl.waitFor(() => ui.getByTestId('projects-screen'), TIMEOUT);
     expect(rtl.within(projects).getByText('Projects')).toBeTruthy();
     rtl.fireEvent.press(ui.getByTestId('projects-back'));
-    await rtl.waitFor(() => expect(ui.queryByTestId('projects-screen')).toBeNull(), TIMEOUT);
+    await rtl.waitFor(() => expect(ui.queryByTestId('projects-screen')).not.toBeOnTheScreen(), TIMEOUT);
     expect(ui.getByTestId('home-tab')).toBeSelected();
 
     // 5. The Phone card's Models row opens Models, and its back arrow returns Home.
@@ -108,7 +108,7 @@ describe('Tab bar (rendered)', () => {
     const models = await rtl.waitFor(() => ui.getByTestId('models-screen'), TIMEOUT);
     expect(rtl.within(models).getByText('Models')).toBeTruthy();
     rtl.fireEvent.press(ui.getByTestId('models-back'));
-    await rtl.waitFor(() => expect(ui.queryByTestId('models-screen')).toBeNull(), TIMEOUT);
+    await rtl.waitFor(() => expect(ui.queryByTestId('models-screen')).not.toBeOnTheScreen(), TIMEOUT);
     expect(ui.getByTestId('home-tab')).toBeSelected();
 
     ui.unmount();

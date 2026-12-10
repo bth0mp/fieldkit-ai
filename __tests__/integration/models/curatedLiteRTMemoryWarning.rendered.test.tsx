@@ -188,7 +188,7 @@ describe('curated LiteRT E4B download — device-aware memory warning (rendered)
     await act(async () => { fireEvent.press(getByTestId('file-card-1-download')); });
 
     // Terminal artifact: no warning sheet appeared — the capable device downloads directly.
-    await waitFor(() => expect(queryByText(WARNING_MESSAGE)).toBeNull());
+    await waitFor(() => expect(queryByText(WARNING_MESSAGE)).not.toBeOnTheScreen());
     // And Cancel / Download anyway (the warning's buttons) are absent.
     expect(queryByText('Download anyway')).toBeNull();
   });
