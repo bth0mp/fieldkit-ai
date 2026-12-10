@@ -15,6 +15,9 @@ export const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
   // Read on the unlit light, which is black in every theme.
   lightHint: { ...TYPOGRAPHY.body, color: SIGNAL_COLORS.lit, textAlign: 'center' as const },
   controls: { paddingHorizontal: SPACING.lg, paddingTop: SPACING.md, paddingBottom: SPACING.lg },
+  // Sending, the light runs edge to edge: the controls sit on their own strip, so a lit light has an edge in
+  // the light theme too.
+  controlsSending: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
   start: { minHeight: 44 },
   switchRow: {
     flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const,

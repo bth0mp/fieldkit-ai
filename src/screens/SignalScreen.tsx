@@ -49,7 +49,7 @@ export const SignalScreen: React.FC = () => {
           <Text style={styles.lightHint}>Turn the screen brightness all the way up, then point the screen at who you want to see it.</Text>
         )}
       </View>
-      <View style={styles.controls}>
+      <View style={[styles.controls, signal.running && styles.controlsSending]}>
         <Button title={signal.running ? 'Stop' : 'Send SOS'} variant={signal.running ? 'outline' : 'primary'} style={styles.start}
           testID="signal-toggle" accessibilityLabel={signal.running ? 'Stop sending SOS' : 'Send SOS'}
           onPress={() => (signal.running ? sosSignal.stop() : sosSignal.start())} />
