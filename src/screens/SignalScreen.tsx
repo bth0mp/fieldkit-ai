@@ -51,7 +51,7 @@ export const SignalScreen: React.FC = () => {
           <Text style={styles.lightHint}>Turn the screen brightness all the way up, then point the screen at who you want to see it.</Text>
         )}
       </View>
-      <View style={styles.controls}>
+      <View style={[styles.controls, signal.running && styles.controlsSending]}>
         <TextInput testID="signal-message" style={styles.message} value={signal.message} onChangeText={sosSignal.setMessage}
           placeholder="Message (empty sends SOS)" placeholderTextColor={colors.textMuted}
           accessibilityLabel="Message to send in Morse. Empty sends SOS" maxLength={MAX_MESSAGE_CHARS}
