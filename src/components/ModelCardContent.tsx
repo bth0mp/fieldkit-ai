@@ -12,9 +12,10 @@ import { CompactStatLines } from './CompactStatLines';
 import type { RunAnswer } from '../services/runAnswer';
 import { RunAnswerLine } from './RunAnswerLine';
 import { OriginLine } from './OriginLine';
+import { credibilityColor } from '../constants';
 
 interface CredibilityInfo {
-  color: string;
+  tone: 'accent' | 'muted';
   label: string;
 }
 
@@ -127,11 +128,11 @@ export const CompactModelCardContent: React.FC<CompactModelCardContentProps> = (
             <Text style={styles.authorTagText}>{model.author}</Text>
           </View>
           {credibilityInfo && (
-            <View style={[styles.credibilityBadge, { backgroundColor: `${credibilityInfo.color}25` }]}>
+            <View style={[styles.credibilityBadge, { backgroundColor: `${credibilityColor(credibilityInfo.tone, colors)}25` }]}>
               {credibility?.source === 'lmstudio' && (
-                <Text style={[styles.credibilityIcon, { color: credibilityInfo.color }]}>★</Text>
+                <Text style={[styles.credibilityIcon, { color: credibilityColor(credibilityInfo.tone, colors) }]}>★</Text>
               )}
-              <Text style={[styles.credibilityText, { color: credibilityInfo.color }]}>
+              <Text style={[styles.credibilityText, { color: credibilityColor(credibilityInfo.tone, colors) }]}>
                 {credibilityInfo.label}
               </Text>
             </View>
@@ -233,17 +234,17 @@ export const StandardModelCardContent: React.FC<StandardModelCardContentProps> =
           <Text style={styles.authorTagText}>{model.author}</Text>
         </View>
         {credibilityInfo && (
-          <View style={[styles.credibilityBadge, { backgroundColor: `${credibilityInfo.color}25` }]}>
+          <View style={[styles.credibilityBadge, { backgroundColor: `${credibilityColor(credibilityInfo.tone, colors)}25` }]}>
             {credibility?.source === 'lmstudio' && (
-              <Text style={[styles.credibilityIcon, { color: credibilityInfo.color }]}>★</Text>
+              <Text style={[styles.credibilityIcon, { color: credibilityColor(credibilityInfo.tone, colors) }]}>★</Text>
             )}
             {credibility?.source === 'official' && (
-              <Text style={[styles.credibilityIcon, { color: credibilityInfo.color }]}>✓</Text>
+              <Text style={[styles.credibilityIcon, { color: credibilityColor(credibilityInfo.tone, colors) }]}>✓</Text>
             )}
             {credibility?.source === 'verified-quantizer' && (
-              <Text style={[styles.credibilityIcon, { color: credibilityInfo.color }]}>◆</Text>
+              <Text style={[styles.credibilityIcon, { color: credibilityColor(credibilityInfo.tone, colors) }]}>◆</Text>
             )}
-            <Text style={[styles.credibilityText, { color: credibilityInfo.color }]}>
+            <Text style={[styles.credibilityText, { color: credibilityColor(credibilityInfo.tone, colors) }]}>
               {credibilityInfo.label}
             </Text>
           </View>

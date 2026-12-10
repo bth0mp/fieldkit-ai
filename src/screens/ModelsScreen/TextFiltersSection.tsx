@@ -93,14 +93,12 @@ export const TextFiltersSection: React.FC<Props> = ({
                 style={[
                   styles.filterChip,
                   filterState.source === option.key && styles.filterChipActive,
-                  filterState.source === option.key && option.color ? { backgroundColor: `${option.color}25`, borderColor: option.color } : undefined,
                 ]}
                 onPress={() => setSourceFilter(option.key)}
               >
                 <Text style={[
                   styles.filterChipText,
                   filterState.source === option.key && styles.filterChipTextActive,
-                  filterState.source === option.key && option.color ? { color: option.color } : undefined,
                 ]}>
                   {option.label}
                 </Text>

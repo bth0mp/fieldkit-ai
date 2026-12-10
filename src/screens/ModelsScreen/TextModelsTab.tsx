@@ -14,7 +14,7 @@ import { DOWNLOAD_MANAGER_STEP_INDEX } from '../../components/onboarding/spotlig
 import { useTheme, useThemedStyles } from '../../theme';
 import { ModelGuideButton } from './ModelGuideButton';
 import { needsVisionRepair as checkNeedsVisionRepair } from '../../utils/visionRepair';
-import { CREDIBILITY_LABELS } from '../../constants';
+import { CREDIBILITY_LABELS, credibilityColor } from '../../constants';
 import { ModelInfo, ModelFile, DownloadedModel } from '../../types';
 import { createStyles } from './styles';
 import { ModelsScreenViewModel } from './useModelsScreen';
@@ -238,16 +238,18 @@ const ModelDetailView: React.FC<DetailProps> = ({
       <Card style={styles.modelInfoCard}>
         <View style={styles.authorRow}>
           <Text style={styles.modelAuthor}>{selectedModel.author}</Text>
-          {selectedModel.credibility && (
-            <View style={[styles.credibilityBadge, { backgroundColor: `${CREDIBILITY_LABELS[selectedModel.credibility.source].color}25` }]}>
-              {selectedModel.credibility.source === 'lmstudio' && <Text style={[styles.credibilityIcon, { color: CREDIBILITY_LABELS[selectedModel.credibility.source].color }]}>★</Text>}
-              {selectedModel.credibility.source === 'official' && <Text style={[styles.credibilityIcon, { color: CREDIBILITY_LABELS[selectedModel.credibility.source].color }]}>✓</Text>}
-              {selectedModel.credibility.source === 'verified-quantizer' && <Text style={[styles.credibilityIcon, { color: CREDIBILITY_LABELS[selectedModel.credibility.source].color }]}>◆</Text>}
-              <Text style={[styles.credibilityText, { color: CREDIBILITY_LABELS[selectedModel.credibility.source].color }]}>
-                {CREDIBILITY_LABELS[selectedModel.credibility.source].label}
-              </Text>
-            </View>
-          )}
+          {selectedModel.credibility && (() => {
+            const info = CREDIBILITY_LABELS[selectedModel.credibility.source];
+            const color = credibilityColor(info.tone, colors);
+            return (
+              <View style={[styles.credibilityBadge, { backgroundColor: `${color}25` }]}>
+                {selectedModel.credibility.source === 'lmstudio' && <Text style={[styles.credibilityIcon, { color }]}>★</Text>}
+                {selectedModel.credibility.source === 'official' && <Text style={[styles.credibilityIcon, { color }]}>✓</Text>}
+                {selectedModel.credibility.source === 'verified-quantizer' && <Text style={[styles.credibilityIcon, { color }]}>◆</Text>}
+                <Text style={[styles.credibilityText, { color }]}>{info.label}</Text>
+              </View>
+            );
+          })()}
         </View>
         <Text style={styles.modelDescription}>{selectedModel.description}</Text>
         {(selectedModel.downloads > 0 || selectedModel.likes > 0) && (

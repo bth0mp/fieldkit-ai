@@ -12,12 +12,12 @@ import {
 export const VISION_PIPELINE_TAG = 'image-text-to-text';
 export const CODE_FALLBACK_QUERY = 'coder';
 
-export const CREDIBILITY_OPTIONS: { key: CredibilityFilter; label: string; color?: string }[] = [
+export const CREDIBILITY_OPTIONS: { key: CredibilityFilter; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'lmstudio', label: 'LM Studio', color: CREDIBILITY_LABELS.lmstudio.color },
-  { key: 'official', label: 'Official', color: CREDIBILITY_LABELS.official.color },
-  { key: 'verified-quantizer', label: 'Verified', color: CREDIBILITY_LABELS['verified-quantizer'].color },
-  { key: 'community', label: 'Community', color: CREDIBILITY_LABELS.community.color },
+  { key: 'lmstudio', label: CREDIBILITY_LABELS.lmstudio.label },
+  { key: 'official', label: CREDIBILITY_LABELS.official.label },
+  { key: 'verified-quantizer', label: CREDIBILITY_LABELS['verified-quantizer'].label },
+  { key: 'community', label: CREDIBILITY_LABELS.community.label },
 ];
 
 export const MODEL_TYPE_OPTIONS: { key: ModelTypeFilter; label: string }[] = [
