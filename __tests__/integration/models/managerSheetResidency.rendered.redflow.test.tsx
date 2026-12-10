@@ -109,7 +109,7 @@ describe('manager sheet residency — RAM chip + per-row eject (agreed design 20
 
     // GESTURE: eject the text row. The chip + eject clear; the resident is really gone (probe).
     await rtl.act(async () => { pressByWalkingUp(view.getByTestId('models-row-text-eject')); });
-    await rtl.waitFor(() => { expect(view.queryByTestId('models-row-text-ram')).toBeNull(); }, { timeout: 10000 });
+    await rtl.waitFor(() => { expect(view.queryByTestId('models-row-text-ram')).not.toBeOnTheScreen(); }, { timeout: 10000 });
     await rtl.waitFor(() => { expect(view.getByTestId('probe-residents').props.children).toBe('(none)'); }, { timeout: 10000 });
 
     // The row itself still goes to the Text tab (eject must not swallow the row tap).

@@ -46,7 +46,7 @@ describe('lock when its saved setting cannot be read (rendered)', () => {
     expect(await authService.setPassphrase('correct horse')).toBe(true);
     const App = require('../../../App').default;
     const ui = rtl.render(React.createElement(App));
-    await rtl.waitFor(() => expect(ui.queryByTestId('app-loading')).toBeNull(), TIMEOUT);
+    await rtl.waitFor(() => expect(ui.queryByTestId('app-loading')).not.toBeOnTheScreen(), TIMEOUT);
     await rtl.waitFor(() => expect(ui.getByPlaceholderText('Enter passphrase')).toBeTruthy(), TIMEOUT);
     expect(ui.queryByTestId('home-screen')).toBeNull();
     return { rtl, ui };

@@ -95,7 +95,7 @@ describe('Voice settings panel (rendered)', () => {
       expect(saved.state?.selectedVoiceId).toBe('offlineB');
     });
     t.fireEvent.press(t.view.getByText('Text Models'));
-    await t.waitFor(() => expect(t.view.queryByTestId('voice-panel-scroll')).toBeNull());
+    await t.waitFor(() => expect(t.view.queryByTestId('voice-panel-scroll')).not.toBeOnTheScreen());
     await t.openTab();
     await t.waitFor(() => expect(t.checked('offlineB')).toBe(true));
     expect(t.checked('offlineA')).toBe(false);

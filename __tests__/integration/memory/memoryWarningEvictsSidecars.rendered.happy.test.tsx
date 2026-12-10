@@ -44,7 +44,7 @@ describe('T117 (rendered) — OS memory warning reclaims idle sidecars (In Memor
 
     // In Memory UI: the idle whisper sidecar was reclaimed; the active text model stays.
     const after = openSelector();
-    await h.rtl.waitFor(() => { expect(after.queryByTestId('models-row-speech-ram')).toBeNull(); }, { timeout: 4000 });
+    await h.rtl.waitFor(() => { expect(after.queryByTestId('models-row-speech-ram')).not.toBeOnTheScreen(); }, { timeout: 4000 });
     expect(after.queryByTestId('models-row-text-ram')).not.toBeNull();
   });
 });

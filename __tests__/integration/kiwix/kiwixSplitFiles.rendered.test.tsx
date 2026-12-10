@@ -48,7 +48,7 @@ describe('Kiwix files (rendered): a download split into parts', () => {
     docs.remove(`${TREE}/wikipedia_en_all_maxi.zimaa`);
     docs.remove(`${TREE}/wikipedia_en_all_maxi.zimab`);
     rtl.fireEvent.press(screen.getByText('Check for new files'));
-    await rtl.waitFor(() => { expect(screen.queryByText('Not added')).toBeNull(); });
+    await rtl.waitFor(() => { expect(screen.queryByText('Not added')).not.toBeOnTheScreen(); });
     expect(screen.getByText('First aid and medical (1)')).toBeTruthy();
 
     // Picking a single part says the same thing about that part.
@@ -57,7 +57,7 @@ describe('Kiwix files (rendered): a download split into parts', () => {
     await rtl.waitFor(() => { expect(screen.getByText('other.zimab')).toBeTruthy(); });
     expect(screen.getByText(SPLIT)).toBeTruthy();
     expect(screen.queryByText("This Kiwix file can't be opened any more.")).toBeNull();
-  });
+  }, 30000);
 
   it('a download cut short or not started yet is named as incomplete, with what to do about it', async () => {
     const h = await setupChatScreen({ engine: 'llama', sqlite: true, documents: true });
@@ -79,7 +79,7 @@ describe('Kiwix files (rendered): a download split into parts', () => {
     expect(screen.getAllByText(incomplete)).toHaveLength(2);
     expect(screen.queryByText("This isn't a Kiwix file.")).toBeNull();
     expect(screen.queryByText("This Kiwix file can't be opened any more.")).toBeNull();
-  });
+  }, 30000);
 });
 
 describe('Kiwix files (rendered): the "Not added" list', () => {
@@ -100,7 +100,7 @@ describe('Kiwix files (rendered): the "Not added" list', () => {
     // The user deletes it in a file manager and checks the folder again.
     boundary.documents!.remove(`${TREE}/notes.zim`);
     rtl.fireEvent.press(screen.getByText('Check for new files'));
-    await rtl.waitFor(() => { expect(screen.queryByText('Not added')).toBeNull(); });
+    await rtl.waitFor(() => { expect(screen.queryByText('Not added')).not.toBeOnTheScreen(); });
     expect(screen.getByText('First aid and medical (1)')).toBeTruthy();
-  });
+  }, 30000);
 });

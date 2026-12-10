@@ -35,7 +35,7 @@ describe('stop is not labeled "cut off at the token limit" (rendered) — device
 
     // Real gesture: STOP. The fake resolves the completion interrupted:true (device wire shape).
     await rtl.act(async () => { rtl.fireEvent.press(view.getByTestId('stop-button')); });
-    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).toBeNull(); }, { timeout: 4000 });
+    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).not.toBeOnTheScreen(); }, { timeout: 4000 });
     await h.settle(100);
 
     // RED on HEAD: the stopped turn is mislabeled "Reply cut off at the token limit."

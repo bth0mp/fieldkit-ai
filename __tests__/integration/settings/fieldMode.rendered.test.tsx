@@ -156,7 +156,7 @@ describe('Field mode (rendered)', () => {
     const text = 'Battery at 15%. Turn on Field mode?';
     expect(await home.findByText(text)).toBeTruthy();
     rtl.fireEvent.press(home.getByLabelText('Not now'));
-    await rtl.waitFor(() => expect(home.queryByText(text)).toBeNull());
+    await rtl.waitFor(() => expect(home.queryByText(text)).not.toBeOnTheScreen());
     home.rerender(React.createElement(t.HomeScreen, { navigation: t.nav }));
     expect(home.queryByText(text)).toBeNull();
 
@@ -183,7 +183,7 @@ describe('Field mode (rendered)', () => {
     const { rtl, React } = t;
     const home = rtl.render(React.createElement(t.HomeScreen, { navigation: t.nav }));
     rtl.fireEvent.press(await home.findByLabelText('Not now'));
-    await rtl.waitFor(() => expect(home.queryByTestId('field-mode-banner')).toBeNull());
+    await rtl.waitFor(() => expect(home.queryByTestId('field-mode-banner')).not.toBeOnTheScreen());
     home.unmount();
 
     // Charged overnight with the app closed: the next reading is 95% and unplugged.
@@ -200,7 +200,7 @@ describe('Field mode (rendered)', () => {
     const { rtl, React } = t;
     const home = rtl.render(React.createElement(t.HomeScreen, { navigation: t.nav }));
     rtl.fireEvent.press(await home.findByLabelText('Not now'));
-    await rtl.waitFor(() => expect(home.queryByTestId('field-mode-banner')).toBeNull());
+    await rtl.waitFor(() => expect(home.queryByTestId('field-mode-banner')).not.toBeOnTheScreen());
     home.unmount();
 
     power({ batteryLevel: 0.18 });
@@ -215,7 +215,7 @@ describe('Field mode (rendered)', () => {
     const { rtl, React } = t;
     const home = rtl.render(React.createElement(t.HomeScreen, { navigation: t.nav }));
     rtl.fireEvent.press(await home.findByLabelText('Not now'));
-    await rtl.waitFor(() => expect(home.queryByTestId('field-mode-banner')).toBeNull());
+    await rtl.waitFor(() => expect(home.queryByTestId('field-mode-banner')).not.toBeOnTheScreen());
 
     power({ batteryLevel: 0.55, lowPowerMode: true });
     expect(home.queryByTestId('field-mode-banner')).toBeNull();

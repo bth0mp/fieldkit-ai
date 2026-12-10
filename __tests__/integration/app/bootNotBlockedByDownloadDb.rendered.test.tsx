@@ -39,7 +39,7 @@ describe('app boot is not blocked by the download DB (rendered)', () => {
     expect(view.queryByTestId('app-loading')).not.toBeNull();
 
     // Terminal artifact: the loader clears even though the download DB never answered.
-    await rtl.waitFor(() => { expect(view.queryByTestId('app-loading')).toBeNull(); }, { timeout: 8000 });
+    await rtl.waitFor(() => { expect(view.queryByTestId('app-loading')).not.toBeOnTheScreen(); }, { timeout: 8000 });
 
     view.unmount();
     void boundary;

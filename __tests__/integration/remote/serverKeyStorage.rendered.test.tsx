@@ -302,7 +302,7 @@ describe('server keys live only in the Keychain', () => {
     // The Keychain works again; the same form is tried once more.
     keychain().__fail.set = false;
     fireEvent.press(ui.getByText('OK'));
-    await waitFor(() => expect(ui.queryByText('Keychain is locked')).toBeNull());
+    await waitFor(() => expect(ui.queryByText('Keychain is locked')).not.toBeOnTheScreen());
     const retry = ui.getAllByText('Add Server');
     await act(async () => { fireEvent.press(retry[retry.length - 1]); });
 

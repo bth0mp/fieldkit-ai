@@ -608,7 +608,7 @@ describe('Guide library (rendered)', () => {
       // Removing it is for good, and the question says so.
       const message = await removeGuide(h, view, 'test-knots');
       expect(message).toBe('"Test knots" will be deleted from your phone. It is no longer in the library, so you won\'t be able to download it again.');
-      await rtl.waitFor(() => { expect(view.queryByTestId('guide-row-test-knots')).toBeNull(); }, { timeout: 4000 });
+      await rtl.waitFor(() => { expect(view.queryByTestId('guide-row-test-knots')).not.toBeOnTheScreen(); }, { timeout: 4000 });
       expect(view.queryByText(DELISTED_HEADING)).toBeNull();
       expect(view.getByText('1 guide · 0 downloaded · 0 taught')).toBeTruthy();
       expect(await exists(fs, `${DIR}/test-knots.pdf`)).toBe(false);
@@ -666,13 +666,13 @@ describe('Guide library (rendered)', () => {
       const { rtl, fs, view } = h;
       const release = holdDownloads(fs, KNOTS.url);
       rtl.fireEvent.press(view.getByTestId('guide-download-test-knots'));
-      await rtl.waitFor(() => { expect(view.queryByTestId('guide-download-test-knots')).toBeNull(); }, { timeout: 4000 });
+      await rtl.waitFor(() => { expect(view.queryByTestId('guide-download-test-knots')).not.toBeOnTheScreen(); }, { timeout: 4000 });
 
       await refreshWith(h, catalogueOf([WATER]), 2);
       expect(view.getByText(DELISTED_HEADING)).toBeTruthy();
 
       await rtl.act(async () => { release(); });
-      await rtl.waitFor(() => { expect(view.queryByTestId('guide-row-test-knots')).toBeNull(); }, { timeout: 4000 });
+      await rtl.waitFor(() => { expect(view.queryByTestId('guide-row-test-knots')).not.toBeOnTheScreen(); }, { timeout: 4000 });
       expect(view.queryByText(DELISTED_HEADING)).toBeNull();
       expect(view.getByText('1 guide · 0 downloaded · 0 taught')).toBeTruthy();
       expect(await exists(fs, `${DIR}/test-knots.pdf`)).toBe(false);

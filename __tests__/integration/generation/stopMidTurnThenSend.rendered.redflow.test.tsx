@@ -53,7 +53,7 @@ describe('stop mid tool-turn, then send again (rendered) — device 2026-07-13 b
     await rtl.act(async () => { rtl.fireEvent.press(view.getByTestId('stop-button')); });
 
     // The turn is OVER, quietly: input back to idle…
-    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).toBeNull(); }, { timeout: 4000 });
+    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).not.toBeOnTheScreen(); }, { timeout: 4000 });
     await h.settle(50);
     // …no answer materializes for the stopped turn (RED: the no-tools fallback re-generation
     // rendered ZOMBIE_TEXT — an answer the user explicitly stopped)…

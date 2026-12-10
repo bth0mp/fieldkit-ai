@@ -75,7 +75,7 @@ describe('First aid (rendered)', () => {
     }
 
     rtl.fireEvent.press(ui.getByLabelText('Back'));
-    await rtl.waitFor(() => expect(ui.queryByText('CPR beat')).toBeNull());
+    await rtl.waitFor(() => expect(ui.queryByText('CPR beat')).not.toBeOnTheScreen());
     expect(boundary.screen.setKeepScreenOn).toHaveBeenLastCalledWith(false);
   }, 40000);
 
@@ -139,7 +139,7 @@ describe('First aid (rendered)', () => {
     expect(boundary.audioClicks()).toBe(4);
 
     rtl.fireEvent.press(ui.getByLabelText('Back'));
-    await rtl.waitFor(() => expect(ui.queryByText('CPR beat')).toBeNull());
+    await rtl.waitFor(() => expect(ui.queryByText('CPR beat')).not.toBeOnTheScreen());
     await beats(5);
     expect(boundary.audioClicks()).toBe(4);
   }, 40000);

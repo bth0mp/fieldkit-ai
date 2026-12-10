@@ -96,7 +96,7 @@ describe('Kiwix files (rendered)', () => {
     // The user deletes the travel project; when the screen is next shown, its file is gone too.
     useProjectStore.getState().deleteProject('library-travel');
     const afterDelete = rtl.render(React.createElement(KiwixFilesScreen, {}));
-    await rtl.waitFor(() => { expect(afterDelete.queryByText('Hiking and travel (1)')).toBeNull(); });
+    await rtl.waitFor(() => { expect(afterDelete.queryByText('Hiking and travel (1)')).not.toBeOnTheScreen(); });
     expect(afterDelete.getByText('General reference (1)')).toBeTruthy();
   }, 40000);
 });

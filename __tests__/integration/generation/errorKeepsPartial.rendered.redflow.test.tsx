@@ -37,7 +37,7 @@ describe('Error mid-generation keeps the shown partial (never discards output) �
     await h.send('what is the answer?', { text: PARTIAL, throwAfter: 'llama_decode: failed to decode, ret = -1' } as never);
 
     // The turn ends (spinner/stop gone)…
-    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).toBeNull(); }, { timeout: 4000 });
+    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).not.toBeOnTheScreen(); }, { timeout: 4000 });
     await h.settle(80);
 
     // THE FIX — after the error, the model's produced output is kept as the (interrupted) reply.

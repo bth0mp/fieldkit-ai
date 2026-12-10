@@ -40,7 +40,7 @@ describe('Stop during LiteRT thinking keeps the reasoning (device 2026-07-14)', 
     // Real gesture: the user taps STOP mid-thinking.
     await rtl.act(async () => { rtl.fireEvent.press(view.getByTestId('stop-button')); });
 
-    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).toBeNull(); }, { timeout: 4000 });
+    await rtl.waitFor(() => { expect(view.queryByTestId('stop-button')).not.toBeOnTheScreen(); }, { timeout: 4000 });
     await h.settle(50);
 
     // THE FIX — the reasoning-only partial is kept (finalized), so the thinking block survives.

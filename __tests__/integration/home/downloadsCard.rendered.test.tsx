@@ -57,6 +57,6 @@ describe('Home Downloads card (rendered)', () => {
       await new Promise((r) => setTimeout(r, 0));
       await new Promise((r) => setTimeout(r, 0));
     });
-    await rtl.waitFor(() => expect(home.queryByTestId('home-downloads')).toBeNull(), { timeout: 4000 });
+    await rtl.waitFor(() => expect(home.queryByTestId('home-downloads')).not.toBeOnTheScreen(), { timeout: 4000 });
   }, 30000);
 });

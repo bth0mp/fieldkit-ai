@@ -58,7 +58,7 @@ async function downloadQ6ThenCancel(boundary: any, beforeCancel?: () => Promise<
   await rtl.waitFor(() => expect(screen.getByTestId(`${cardId}-cancel`)).toBeTruthy());
   await beforeCancel?.();
   rtl.fireEvent.press(screen.getByTestId(`${cardId}-cancel`));
-  await rtl.waitFor(() => expect(screen.queryByTestId(`${cardId}-cancel`)).toBeNull());
+  await rtl.waitFor(() => expect(screen.queryByTestId(`${cardId}-cancel`)).not.toBeOnTheScreen());
   await rtl.act(async () => { await new Promise(r => setTimeout(r, 50)); });
   screen.unmount();
 }
