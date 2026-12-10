@@ -17,9 +17,10 @@ type NavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-/** The tools, in the order Field kit and Home's Field kit card show them (First aid first: it is the one needed in an emergency). `short` is the label on Home. */
+/** The tools, in the order Field kit and Home's Field kit card show them (First aid and the SOS signal first: they are the ones needed in an emergency). `short` is the label on Home. */
 export const KIT_ITEMS = [
   { icon: 'activity', title: 'First aid', desc: 'CPR beat and tourniquet clocks', screen: 'FirstAid' as const, testID: 'kit-first-aid', short: 'First aid' },
+  { icon: 'life-buoy', title: 'SOS signal', desc: 'Send SOS by light, sound and vibration', screen: 'Signal' as const, testID: 'kit-signal', short: 'SOS' },
   { icon: 'compass', title: 'Compass', desc: 'Heading, level and air pressure', screen: 'Compass' as const, testID: 'kit-compass', short: 'Compass' },
   { icon: 'book-open', title: 'Guide library', desc: 'Free guides to download and use offline', screen: 'GuideLibrary' as const, testID: 'kit-guide-library', short: 'Guides' },
   { icon: 'zap', title: 'Quick reference', desc: 'Signals, codes and scales at a glance', screen: 'QuickReference' as const, testID: 'kit-quick-reference', short: 'Signals' },
