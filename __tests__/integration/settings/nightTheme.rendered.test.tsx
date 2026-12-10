@@ -20,6 +20,21 @@ import { useAppStore } from '../../../src/stores/appStore';
 import { COLORS_NIGHT } from '../../../src/theme/palettes';
 
 describe('Night (red) theme', () => {
+  it("paints a model's Verified and Community badges red, not purple and grey", () => {
+    useAppStore.setState({ themeMode: 'night' });
+    const { ModelCard } = require('../../../src/components/ModelCard');
+    const model = (source: string, name: string) => ({
+      id: `org/${name}`, name, author: 'org', description: '', downloads: 1, likes: 0, tags: [], lastModified: '', files: [],
+      credibility: { source, isOfficial: false, isVerifiedQuantizer: source === 'verified-quantizer', verifiedBy: 'org' },
+    });
+    const screen = render(<>
+      <ModelCard model={model('verified-quantizer', 'Quantized')} compact />
+      <ModelCard model={model('community', 'Shared')} compact />
+    </>);
+    expect(StyleSheet.flatten(screen.getByText('Verified').props.style).color).toBe(COLORS_NIGHT.primary);
+    expect(StyleSheet.flatten(screen.getByText('Community').props.style).color).toBe(COLORS_NIGHT.textMuted);
+  });
+
   beforeEach(() => { useAppStore.setState({ themeMode: 'light' }); });
 
   it('paints Settings with the night tokens after choosing Night (red)', () => {

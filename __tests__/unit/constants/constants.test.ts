@@ -185,7 +185,7 @@ describe('CREDIBILITY_LABELS', () => {
     for (const [, info] of Object.entries(CREDIBILITY_LABELS)) {
       expect(info.label).toBeTruthy();
       expect(info.description).toBeTruthy();
-      expect(info.color).toBeTruthy();
+      expect(['accent', 'muted']).toContain(info.tone);
     }
   });
 });

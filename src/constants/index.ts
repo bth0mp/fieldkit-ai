@@ -62,29 +62,38 @@ export const VERIFIED_QUANTIZERS: Record<string, string> = {
   'ggml-org': 'GGML (HuggingFace)',
 };
 
-// Credibility level labels
+/**
+ * Credibility level labels. `tone` picks the badge's theme colour (credibilityColor): the trusted sources wear the
+ * accent and community models a muted one; the icon and label tell the trusted ones apart, as in the Night theme's
+ * one-colour palette.
+ */
 export const CREDIBILITY_LABELS = {
   lmstudio: {
     label: 'LM Studio',
     description: 'Official LM Studio quantization - highest quality GGUF',
-    color: '#22D3EE', // cyan
+    tone: 'accent',
   },
   official: {
     label: 'Official',
     description: 'From the original model creator',
-    color: '#22C55E', // green
+    tone: 'accent',
   },
   'verified-quantizer': {
     label: 'Verified',
     description: 'From a trusted quantization provider',
-    color: '#A78BFA', // purple
+    tone: 'accent',
   },
   community: {
     label: 'Community',
     description: 'Community contributed model',
-    color: '#64748B', // gray
+    tone: 'muted',
   },
-};
+} as const;
+
+/** A credibility badge's colour in the current theme. */
+export function credibilityColor(tone: 'accent' | 'muted', colors: { primary: string; textMuted: string }): string {
+  return tone === 'accent' ? colors.primary : colors.textMuted;
+}
 
 // App configuration
 export const APP_CONFIG = {
