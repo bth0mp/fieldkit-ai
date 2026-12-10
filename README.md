@@ -63,6 +63,8 @@ Fieldkit AI is free: no account, no ads, no purchases.
 
 **Yours**
 
+- Light, dark, a red Night theme that keeps your night vision, and a high-contrast
+  Sunlight theme for reading outdoors.
 - Chats, guides and models stay on the phone, behind an optional app lock.
 - Field mode saves battery: models load with a shorter memory and image generation is
   off. Home offers it when the battery runs low.
