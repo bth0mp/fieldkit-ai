@@ -19,6 +19,7 @@ export type RootStackParamList = {
   Calculators: undefined;
   FirstAid: undefined;
   Compass: undefined;
+  Signal: undefined;
   EditHome: undefined;
   HomeSearch: undefined;
   DocumentPreview: { filePath: string; fileName: string; fileSize: number };

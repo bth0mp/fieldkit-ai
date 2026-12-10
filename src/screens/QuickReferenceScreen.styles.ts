@@ -21,4 +21,6 @@ export const createStyles = (colors: ThemeColors, shadows: ThemeShadows) => ({
   source: { ...TYPOGRAPHY.metaSmall, color: colors.textMuted, paddingTop: SPACING.sm },
   // What was typed, spelled out: body text, a line for the radio words and a line for the Morse.
   spelled: { ...TYPOGRAPHY.body, color: colors.text, paddingVertical: SPACING.xs },
+  // A card's way into the tool that does what it describes, under its rows.
+  action: { marginTop: SPACING.md, minHeight: 44 },
 });

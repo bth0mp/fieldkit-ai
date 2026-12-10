@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from 'react-native-vector-icons/Feather';
 import { useTheme, useThemedStyles } from '../theme';
+import { Button } from '../components/Button';
 import { QUICK_REFERENCE_CARDS, ReferenceCard, spellTyped } from '../features/quickReference/cards';
 import { searchCards } from '../features/quickReference/search';
 import { createStyles } from './QuickReferenceScreen.styles';
@@ -16,7 +18,7 @@ import type { RootStackParamList } from '../navigation/types';
  * Morse (or read back, if it was Morse).
  */
 export const QuickReferenceScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'QuickReference'>>();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -96,6 +98,10 @@ export const QuickReferenceScreen: React.FC = () => {
               {isOpen && (
                 <>
                   {rowsOf(card, card.rows)}
+                  {card.action && (
+                    <Button title={card.action.label} variant="outline" style={styles.action}
+                      testID={`quick-reference-action-${card.id}`} onPress={() => navigation.navigate(card.action!.screen)} />
+                  )}
                   {card.notes.map(note => <Text key={note} style={styles.note}>{note}</Text>)}
                   <Text style={styles.source}>{card.source}</Text>
                 </>
