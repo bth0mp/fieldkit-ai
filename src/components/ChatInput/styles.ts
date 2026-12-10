@@ -5,7 +5,6 @@ import { Platform } from 'react-native';
 export const PILL_ICON_SIZE = 32;
 export const ANIM_DURATION_IN = 180;
 export const ANIM_DURATION_OUT = 200;
-const TOOL_WARNING_COLOR = '#F59E0B';
 
 export const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
   container: {
@@ -187,7 +186,7 @@ export const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: TOOL_WARNING_COLOR,
+    backgroundColor: colors.trending,
   },
   // Small badge on image gen icon
   iconBadge: {

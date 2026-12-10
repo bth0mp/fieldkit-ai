@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { SliderSetting } from '../SliderSetting';
 import { AdvancedToggle } from '../AdvancedToggle';
-import { useThemedStyles } from '../../theme';
+import { useTheme, useThemedStyles } from '../../theme';
 import { useAppStore, selectIsLiteRT } from '../../stores';
 import { hardwareService } from '../../services';
 import { maxTokensCeiling, boundedMaxTokens } from '../../utils/contextBudget';
@@ -27,7 +27,8 @@ interface SettingConfig {
   format: (value: number) => string;
   description?: string;
   warning?: (value: number) => string | null;
-  warningColor?: string;
+  /** The warning is a caution (the theme's amber), not an error (red). */
+  cautionWarning?: boolean;
   /** Maps the saved value to the one shown and used, when the saved one may be out of range. */
   bound?: (value: number) => number;
 }
@@ -116,7 +117,7 @@ function buildLiteRTConfig(modelMaxContext: number | null = null): SettingConfig
       format: formatContext,
       description: 'Total token budget — input, history, and output combined (requires reload)',
       warning: (v) => v > contextWarn ? 'High context uses significant RAM — may slow or crash on some devices' : null,
-      warningColor: '#F59E0B',
+      cautionWarning: true,
     },
   ];
 }
@@ -125,6 +126,7 @@ function buildLiteRTConfig(modelMaxContext: number | null = null): SettingConfig
 
 const SettingSlider: React.FC<{ config: SettingConfig }> = ({ config }) => {
   const { settings, updateSettings } = useAppStore();
+  const { colors } = useTheme();
   const rawValue = (settings as Record<string, unknown>)[config.key];
   const saved = (rawValue ?? DEFAULT_SETTINGS[config.key]) as number;
   const value = config.bound ? config.bound(saved) : saved;
@@ -140,7 +142,7 @@ const SettingSlider: React.FC<{ config: SettingConfig }> = ({ config }) => {
       formatValue={config.format}
       description={config.description}
       warning={config.warning?.(value) ?? null}
-      warningColor={config.warningColor}
+      warningColor={config.cautionWarning ? colors.trending : undefined}
       onChange={(v) => updateSettings({ [config.key]: v })}
     />
   );

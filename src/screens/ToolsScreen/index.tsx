@@ -11,7 +11,6 @@ import { toolPermissions } from '../../services/tools/toolPermissions';
 import { useAppStore } from '../../stores';
 import type { ThemeColors, ThemeShadows } from '../../theme';
 
-const TOOL_WARNING_COLOR = '#F59E0B';
 /** What the row says after the user refused the permission the tool asks for. */
 const DENIED_COPY: Record<string, string> = { calendar_read: 'Calendar access was not allowed' };
 
@@ -61,7 +60,7 @@ export const ToolsScreen: React.FC = () => {
       <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
         {showHint && (
           <View style={[styles.hintBanner, { backgroundColor: colors.surface }]}>
-            <Icon name="alert-circle" size={16} color={TOOL_WARNING_COLOR} style={styles.hintIcon} />
+            <Icon name="alert-circle" size={16} color={colors.trending} style={styles.hintIcon} />
             <View style={styles.hintBody}>
               <Text style={[styles.hintText, { color: colors.text }]}>
                 Too many tools can confuse the model and increase latency on the first response. Stick to 2-3 tools for best results.
@@ -196,7 +195,7 @@ const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
     flexDirection: 'row' as const,
     alignItems: 'flex-start' as const,
     borderWidth: 1,
-    borderColor: TOOL_WARNING_COLOR,
+    borderColor: colors.trending,
     borderRadius: 10,
     padding: SPACING.md,
     marginTop: SPACING.sm,
@@ -218,6 +217,6 @@ const createStyles = (colors: ThemeColors, _shadows: ThemeShadows) => ({
   hintDismissText: {
     ...TYPOGRAPHY.bodySmall,
     fontWeight: '400' as const,
-    color: TOOL_WARNING_COLOR,
+    color: colors.trending,
   },
 });

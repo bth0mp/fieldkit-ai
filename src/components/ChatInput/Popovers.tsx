@@ -9,7 +9,6 @@ import { FONTS } from '../../constants';
 import { getSlot, SLOTS } from '../../bootstrap/slotRegistry';
 import { LockAwareModal } from '../LockAwareModal';
 
-const TOOL_WARNING_COLOR = '#F59E0B';
 
 // Popovers are anchored from the screen's right edge (`right: anchorX`) and
 // extend leftward. When the trigger is far left (e.g. the audio-mode "+"), a
@@ -127,8 +126,9 @@ export const QuickSettingsPopover: React.FC<QuickSettingsPopoverProps> = ({
   // The Tools badge turns amber at 3+
   const showToolsWarning = supportsToolCalling && enabledToolCount >= 3 && !toolCountHintDismissed;
 
-  const toolIconColor = showToolsWarning ? TOOL_WARNING_COLOR : tools.iconColor;
-  const toolBadgeBg = showToolsWarning ? TOOL_WARNING_COLOR : tools.badgeBg;
+  // The theme's amber (`trending`): orange in light, amber in dark, red in Night.
+  const toolIconColor = showToolsWarning ? colors.trending : tools.iconColor;
+  const toolBadgeBg = showToolsWarning ? colors.trending : tools.badgeBg;
 
   return (
     <LockAwareModal transparent visible={visible} animationType="fade" onRequestClose={onClose}>
