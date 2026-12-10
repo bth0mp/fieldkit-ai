@@ -21,6 +21,8 @@ export interface ReferenceCard {
   rows: ReadonlyArray<ReferenceRow>;
   notes: string[];
   source: string;
+  /** A tool of the app that does what the card describes, offered under its rows. */
+  action?: { label: string; screen: 'Signal' };
 }
 
 /** How ICAO says the four digits that are not said as written. */
@@ -63,6 +65,7 @@ export const QUICK_REFERENCE_CARDS: ReferenceCard[] = [
       'Marine VHF radio: channel 16 (156.8 MHz). Aircraft emergency frequency: 121.5 MHz. Each needs a radio for that band. A 406 MHz beacon alerts rescue services by satellite.',
       'Use these only when you need help: a false distress signal sends rescuers out.',
     ],
+    action: { label: 'Send SOS with this phone', screen: 'Signal' },
     source: 'SOS, Mayday, the arm signal, the flare and the smoke are distress signals under Annex IV of the International Regulations for Preventing Collisions at Sea. Pan-pan is the urgency signal of marine and aircraft radio. The whistle signal is the Alpine distress signal. The rule of three is North American custom, not a published standard.',
   },
   {

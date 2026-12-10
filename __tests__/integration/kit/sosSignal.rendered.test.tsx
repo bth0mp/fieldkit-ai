@@ -2,7 +2,8 @@
  * SOS signal (rendered): the Kit tab opens an SOS signal screen whose light flashes ... --- ... in International
  * Morse timing (a dash is three dots, one dot of silence between marks, seven after each run), over and over.
  * A tone sounds with each mark unless Sound is off, and the phone buzzes with each mark when Vibrate is on. The
- * screen stays on while it sends; Stop or leaving the screen ends it and closes the audio stream.
+ * screen stays on while it sends; Stop or leaving the screen ends it and closes the audio stream. The Distress
+ * signals card in Quick reference offers it too.
  *
  * Real AppNavigator in a real NavigationContainer, the real Kit and SOS signal screens and the signal service.
  * Device leaves only: installNativeBoundary (the FieldkitScreen native module, the audio the tone goes through),
@@ -100,6 +101,18 @@ describe('SOS signal (rendered)', () => {
     await advance(ONE_RUN.length * DOT_MS);
     expect(boundary.audioClicks()).toBe(tones);
     expect(lit()).toBe(false);
+  }, 40000);
+
+  it("is offered under the Distress signals card that Home's Signals button opens", async () => {
+    const { rtl, ui } = await bootHome({ totalGB: 12 });
+    rtl.fireEvent.press(ui.getByTestId('emergency-signals'));
+    const offer = await rtl.waitFor(() => ui.getByText('Send SOS with this phone'));
+    // Only the distress card offers it.
+    expect(ui.getAllByText(/with this phone/)).toHaveLength(1);
+
+    rtl.fireEvent.press(offer);
+    await rtl.waitFor(() => expect(ui.getByText('Send SOS')).toBeTruthy());
+    expect(ui.getByLabelText('Signal light, off')).toBeTruthy();
   }, 40000);
 
   it('stops when the person leaves the screen', async () => {
