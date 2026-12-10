@@ -43,7 +43,9 @@ export const SignalScreen: React.FC = () => {
         <Text style={styles.headerTitle} accessibilityRole="header">SOS signal</Text>
         <View style={styles.headerButton} />
       </View>
-      <View testID="signal-light" style={[styles.light, { backgroundColor: lightColor }]}
+      {/* While it sends, the light takes the whole width and everything the controls leave: the bigger, the further
+          it is seen. Stopped, it is a framed panel with the hint in it. */}
+      <View testID="signal-light" style={[signal.running ? styles.lightSending : styles.light, { backgroundColor: lightColor }]}
         accessibilityLabel={signal.running ? `Signal light, sending ${sending.text}` : 'Signal light, off'}>
         {!signal.running && (
           <Text style={styles.lightHint}>Turn the screen brightness all the way up, then point the screen at who you want to see it.</Text>
@@ -74,10 +76,14 @@ export const SignalScreen: React.FC = () => {
           <Switch value={signal.vibrate} onValueChange={sosSignal.setVibrate} accessibilityLabel="Vibrate with the signal"
             testID="signal-vibrate" trackColor={{ true: colors.primary, false: colors.border }} />
         </View>
-        {/* Android pauses JS timers while the app is in the background, so the signal cannot keep going. */}
-        <Text style={styles.note}>The signal stops while you're in another app.</Text>
-        <Text style={styles.note}>Use it only when you need help: a false distress signal sends rescuers out.</Text>
-        <Text style={styles.source}>SOS in International Morse code, ITU-R M.1677-1</Text>
+        {!signal.running && (
+          <>
+            {/* Android pauses JS timers while the app is in the background, so the signal cannot keep going. */}
+            <Text style={styles.note}>The signal stops while you're in another app.</Text>
+            <Text style={styles.note}>Use it only when you need help: a false distress signal sends rescuers out.</Text>
+            <Text style={styles.source}>SOS in International Morse code, ITU-R M.1677-1</Text>
+          </>
+        )}
       </View>
     </SafeAreaView>
   );
