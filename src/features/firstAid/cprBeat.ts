@@ -6,7 +6,7 @@
 import { Vibration } from 'react-native';
 import { audioSessionManager } from '../../services/audioSessionManager';
 import logger from '../../utils/logger';
-import { playClick, releaseClick } from './beatClick';
+import { playClick, releaseTone } from '../../services/tone';
 
 const BEATS_PER_MINUTE = 110;
 const BEAT_MS = 60000 / BEATS_PER_MINUTE;
@@ -71,7 +71,7 @@ export const cprBeat = {
 
   stop(): void {
     clearTimers();
-    releaseClick();
+    releaseTone();
     update({ running: false, count: 0, phase: 'push' });
   },
 
