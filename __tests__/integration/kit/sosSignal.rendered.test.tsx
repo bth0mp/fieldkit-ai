@@ -56,6 +56,10 @@ describe('SOS signal (rendered)', () => {
     expect(boundary.screen.setKeepScreenOn).toHaveBeenLastCalledWith(true);
     expect(ui.queryByText(/Turn the screen brightness all the way up/)).toBeNull();
     expect(ui.getByLabelText('Signal light, sending SOS')).toBeTruthy();
+    // While it sends, the notes make way for the light; Stop and the switches stay.
+    expect(ui.queryByText("The signal stops while you're in another app.")).not.toBeOnTheScreen();
+    expect(ui.getByText('Stop')).toBeTruthy();
+    expect(ui.getByLabelText('Sound the signal')).toBeTruthy();
     await advance(DOT_MS / 2);
 
     expect(await watch(ONE_RUN.length)).toBe(ONE_RUN);
@@ -95,6 +99,7 @@ describe('SOS signal (rendered)', () => {
     rtl.fireEvent.press(ui.getByText('Stop'));
     expect(lit()).toBe(false);
     expect(ui.getByText('Send SOS')).toBeTruthy();
+    expect(ui.getByText("The signal stops while you're in another app.")).toBeTruthy();
     expect(boundary.screen.setKeepScreenOn).toHaveBeenLastCalledWith(false);
     expect(boundary.audioStreamRunning()).toBe(false);
     const tones = boundary.audioClicks();
